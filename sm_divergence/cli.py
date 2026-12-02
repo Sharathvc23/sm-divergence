@@ -6,7 +6,7 @@
         --watch orders@moon-bakery.example
 
 (``--resolution-registry`` is a Resolution Registry implementing the
-``known-subject-resolution-02`` profile; ``--registry`` is a NEST-style by-id
+``known-subject-resolution-03`` profile; ``--registry`` is a NEST-style by-id
 registry; ``--nanda-index`` the legacy two-hop Index. They mix freely.)
 
 Exit code is 0 when every watched id agrees (or is INSUFFICIENT), 2 when any id
@@ -61,7 +61,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="URL",
         help=(
-            "Resolution Registry base URL implementing the known-subject-resolution-02 profile "
+            "Resolution Registry base URL implementing the known-subject-resolution-03 profile "
             "(POST /resolve; repeatable). Watch ids are sent as the Subject Identity."
         ),
     )

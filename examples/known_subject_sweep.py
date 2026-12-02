@@ -1,5 +1,5 @@
 """Corroborate Resolution Registries about a Known Subject — the one-hop,
-DAWN-aligned shape (``known-subject-resolution-02``).
+DAWN-aligned shape (``known-subject-resolution-03``).
 
 Three registries each expose ``POST /resolve`` and are asked the same question
 about ``orders@moon-bakery.example``. The sweep tells three conditions apart that
@@ -62,7 +62,7 @@ def registry(registry_id: str, targets: list[dict[str, Any]]) -> httpx.MockTrans
         return httpx.Response(
             200,
             json={
-                "registry": {"id": registry_id, "profile": "known-subject-resolution-02", "issuedAt": _ts(NOW)},
+                "registry": {"id": registry_id, "profile": "known-subject-resolution-03", "issuedAt": _ts(NOW)},
                 "subject": SUBJECT,
                 "subjectType": "agent-name",
                 "targets": targets,

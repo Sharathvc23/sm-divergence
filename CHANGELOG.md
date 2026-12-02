@@ -6,7 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `RESOLUTION_PROFILE` is now `known-subject-resolution-03`, tracking
+  [draft-raskar-agentic-web-federated-resolution-03][raskar-03] (15 November
+  2026). `nanda-index-v3` serves that revision; a constant naming `-02` was a
+  documented conformance claim that no longer matched any registry.
+  The value of an exported constant changed, which is why this is Changed and
+  not Added — nothing in this package compares against it, so no behaviour
+  moves, but a consumer that does will see the new string.
+  The draft's substantive delta is resolver-side and does not touch this
+  adapter: §4.6 adds `registry-unreachable` (kept apart from `no-binding`, and
+  not negatively cached), and §7.1 requires a complete negative DNS answer —
+  authenticated denial of existence for a signed zone — before concluding a
+  domain-controlled subject publishes nothing. The `/resolve` request and
+  response shapes are unchanged.
+
 ### Added
+
+- `RESOLUTION_PROFILES`: every revision this adapter reads, oldest first, with
+  `RESOLUTION_PROFILE` last. A sweep spans registries that upgrade at different
+  times, so a corroborator comparing provenance needs the set rather than the
+  newest alone — treating a valid older revision as unrecognised would turn an
+  upgrade lag into a finding, which is the mistake the supersession rule exists
+  to prevent for sequences.
 
 - `demo/`: a live demo site (Starlette) with eight stories run against four
   fictional sources built per run — a zone over DNS-over-HTTPS, a registry, a
@@ -372,3 +395,5 @@ kernel.
   contract, `diff_views`, `Corroborator`), re-exported from the top level.
 - Full documentation set (README, WHITEPAPER, SPEC, GOVERNANCE, CONTRIBUTING),
   runnable examples, and PyPI trusted-publishing release workflow.
+
+[raskar-03]: https://datatracker.ietf.org/doc/draft-raskar-agentic-web-federated-resolution/03/

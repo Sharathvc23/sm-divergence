@@ -190,7 +190,7 @@ SPEC §4e) uses the position to attribute a lagging registry as `stale_binding`
 and withhold its superseded target from the field comparison.
 
 - **Known-subject resolver** — the registry-assisted resolution profile for a
-  Known Subject without a usable DNS Discovery Anchor (`known-subject-resolution-02`),
+  Known Subject without a usable DNS Discovery Anchor (`known-subject-resolution-03`),
   one hop:
   1. `POST {base}/resolve` with `{identity, identityType, maxResults,
      acceptedMethods}`; the request MUST NOT carry intent, capability query, or
