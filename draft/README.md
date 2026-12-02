@@ -27,7 +27,7 @@ immutable.
 ## What -02 adds
 
 **Alignment with registry-assisted resolution of known subjects** (the
-DAWN-aligned profile, `draft-raskar-agentic-web-federated-resolution-02`):
+DAWN-aligned profile, `draft-raskar-agentic-web-federated-resolution-03`):
 
 - **Section 2** defines *Binding* (a renewable lease with a `sequence` per
   authority scope) beside the agent's own self-description `seq`.

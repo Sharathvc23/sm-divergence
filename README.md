@@ -156,7 +156,7 @@ python -m sm_divergence check \
 
 Exit **0** when the sources agree, **2** when any divergence is found (so a cron
 or CI step fails loudly), **1** on a usage error. `--resolution-registry URL` is
-a Resolution Registry implementing the `known-subject-resolution-02` profile
+a Resolution Registry implementing the `known-subject-resolution-03` profile
 (`POST /resolve`; `--identity-type` sets the Subject Identity type, default
 `agent-name`); `--registry URL` a NEST-style by-id registry; `--nanda-index URL`
 the legacy two-hop Index. They mix freely. Add `--json` for machine output,

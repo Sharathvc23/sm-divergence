@@ -1,5 +1,5 @@
 """LEGACY two-hop shape. Kept for registries still exposing it; new deployments
-should resolve through ``KnownSubjectResolver`` (the ``known-subject-resolution-02``
+should resolve through ``KnownSubjectResolver`` (the ``known-subject-resolution-03``
 profile), under which a registry returns a terminal target and never another
 registry — the two-hop "index points, registry proves" topology is exactly what
 that profile forbids (no inter-registry forwarding; a target MUST NOT be a

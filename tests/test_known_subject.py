@@ -1,4 +1,4 @@
-"""KnownSubjectResolver — the ``known-subject-resolution-02`` profile (POST
+"""KnownSubjectResolver — the ``known-subject-resolution-03`` profile (POST
 /resolve, one hop, terminal target), and every claim-state edge.
 
 The shape under test is the registry-assisted resolution of a Known Subject
@@ -46,7 +46,7 @@ def _target(**over: Any) -> dict[str, Any]:
 
 def _response(targets: list[dict[str, Any]], *, registry_id: str = REG) -> dict[str, Any]:
     return {
-        "registry": {"id": registry_id, "profile": "known-subject-resolution-02", "issuedAt": EARLIER},
+        "registry": {"id": registry_id, "profile": "known-subject-resolution-03", "issuedAt": EARLIER},
         "subject": "orders@moon-bakery.example",
         "subjectType": "agent-name",
         "targets": targets,
@@ -317,3 +317,29 @@ async def test_different_issuers_are_not_a_divergence() -> None:
     )
     (res,) = await Corroborator([a, b]).check(["x"])
     assert res.verdict == "AGREE"
+
+
+def test_the_tracked_revision_is_03():
+    """nanda-index-v3 serves `known-subject-resolution-03/artifact-v1`. A
+    constant naming -02 is a documented conformance claim that is wrong."""
+    from sm_divergence.discovery import RESOLUTION_PROFILE
+
+    assert RESOLUTION_PROFILE == "known-subject-resolution-03"
+
+
+def test_older_revisions_stay_recognised():
+    """A sweep spans registries that upgrade at different times. Treating a
+    valid older revision as unrecognised would make an upgrade lag look like a
+    finding — the same mistake the supersession rule prevents for sequences."""
+    from sm_divergence.discovery import RESOLUTION_PROFILE, RESOLUTION_PROFILES
+
+    assert "known-subject-resolution-02" in RESOLUTION_PROFILES
+    assert RESOLUTION_PROFILES[-1] == RESOLUTION_PROFILE, "newest revision goes last"
+    assert len(set(RESOLUTION_PROFILES)) == len(RESOLUTION_PROFILES)
+
+
+def test_the_revision_set_is_ordered_oldest_first():
+    from sm_divergence.discovery import RESOLUTION_PROFILES
+
+    revisions = [int(p.rsplit("-", 1)[1]) for p in RESOLUTION_PROFILES]
+    assert revisions == sorted(revisions)

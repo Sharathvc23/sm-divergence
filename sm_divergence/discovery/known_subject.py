@@ -1,5 +1,5 @@
 """KnownSubjectResolver — a THIN adapter for registry-assisted resolution of a
-Known Subject (the ``known-subject-resolution-02`` profile).
+Known Subject (the ``known-subject-resolution-03`` profile).
 
 The profile is the DAWN-aligned shape a Resolution Registry exposes when a
 discovering entity already knows the Subject Identity and has no usable DNS
@@ -74,8 +74,18 @@ from sm_resolver import (
 
 from .views import RecordView
 
-#: The profile identifier a conforming registry reports in its provenance.
-RESOLUTION_PROFILE = "known-subject-resolution-02"
+#: The profile identifier a conforming registry reports in its provenance, at
+#: the revision this adapter tracks.
+RESOLUTION_PROFILE = "known-subject-resolution-03"
+
+#: Every revision this adapter reads. A sweep spans registries that upgrade at
+#: different times, so a corroborator comparing provenance needs the set, not
+#: just the newest: treating an older-but-valid revision as unrecognised would
+#: turn an upgrade lag into a finding, which is the same mistake the
+#: supersession rule exists to prevent for sequences.
+#:
+#: Order is oldest-first. `RESOLUTION_PROFILE` is the last entry.
+RESOLUTION_PROFILES = ("known-subject-resolution-02", "known-subject-resolution-03")
 
 DEFAULT_RESOLVE_PATH = "/resolve"
 DEFAULT_ACCEPTED_METHODS: tuple[str, ...] = ("artifact", "gateway")
