@@ -8,9 +8,9 @@
 
 The keywords MUST, MUST NOT, SHOULD, SHOULD NOT, MAY are to be interpreted as in RFC 2119.
 
-This procedure is specified normatively in the IETF draft *Multi-Source
-Corroboration for AI Agent Discovery*
-(`draft-chandra-agent-registry-corroboration-00`); `sm-divergence` is that
+This procedure is specified normatively in the IETF draft [*Multi-Source
+Corroboration for AI Agent Discovery*](https://datatracker.ietf.org/doc/draft-chandra-agent-registry-corroboration/)
+(revision `-02`); `sm-divergence` is that
 draft's reference implementation. Parenthesised `draft §N` citations below point
 at the corresponding draft section. **CORR-DIGEST** is `lowercase-hex(SHA-256(JCS(v)))`; values in
 digest-bearing fields MUST NOT be JSON floats.
