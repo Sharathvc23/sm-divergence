@@ -29,6 +29,17 @@ except ImportError:  # pragma: no cover - exercised only without the extra
     _HAVE_CRYPTO = False
 
 _ED25519_MULTICODEC = b"\xed\x01"
+
+# Bounds applied to text taken from an object BEFORE it is decoded. Base58
+# decoding is quadratic in the input length, so an unbounded identifier is a
+# cheap way to make a verifier spin. Neither bound changes an outcome: no string
+# longer than MAX_DID_KEY_CHARS decodes to a 34-byte Ed25519 key (extra length
+# can only be leading zero bytes), and no string longer than MAX_SIGNATURE_CHARS
+# is the base64 of a 64-byte signature this library ever wrote. The did:key bound
+# is wide enough for every key type the did:key method registers, including the
+# ML-DSA ones, so a key of another type is still recognised and named.
+MAX_DID_KEY_CHARS = len("did:key:") + 4096
+MAX_SIGNATURE_CHARS = 8192
 _EXTRA = "requires the 'attestation' extra: pip install sm-divergence[attestation]"
 
 
@@ -68,6 +79,44 @@ ALG_ED25519 = "EdDSA"
 # algorithm while carrying a key for another.
 _ALG_BY_MULTICODEC: dict[bytes, str] = {_ED25519_MULTICODEC: ALG_ED25519}
 
+# Key types a did:key can carry that this library does NOT verify with, named by
+# the JOSE algorithm a signature under them would use (RFC 7518, RFC 8812, RFC
+# 9964). Used only to say precisely why a key was refused; never to verify.
+# Multicodec values are the varint encodings of the official table entries.
+_UNSUPPORTED_BY_MULTICODEC: dict[bytes, str] = {
+    b"\x80\x24": "ES256",  # 0x1200 p256-pub
+    b"\x81\x24": "ES384",  # 0x1201 p384-pub
+    b"\xe7\x01": "ES256K",  # 0xe7 secp256k1-pub
+    b"\x90\x24": "ML-DSA-44",  # 0x1210 mldsa-44-pub
+    b"\x91\x24": "ML-DSA-65",  # 0x1211 mldsa-65-pub
+    b"\x92\x24": "ML-DSA-87",  # 0x1212 mldsa-87-pub
+}
+
+
+def _did_key_bytes(did: object) -> bytes | None:
+    """The multicodec-prefixed key bytes of a ``did:key``, or None. Bounded
+    before decoding; never raises."""
+    if not isinstance(did, str) or len(did) > MAX_DID_KEY_CHARS or not did.startswith("did:key:z"):
+        return None
+    try:
+        return bytes(base58.b58decode(did[len("did:key:z") :]))
+    except Exception:
+        return None
+
+
+def did_key_alg_name(did: object) -> str | None:
+    """The JOSE name of the algorithm a ``did:key``'s key type implies, whether
+    or not this library verifies with it (``EdDSA``, ``ES256``, ``ML-DSA-65``,
+    ...), or None when the key type is not recognised. For reporting only: the
+    algorithm a signature is actually checked with comes from
+    :func:`alg_from_did_key`."""
+    _require()
+    raw = _did_key_bytes(did)
+    if raw is None:
+        return None
+    prefix = raw[:2]
+    return _ALG_BY_MULTICODEC.get(prefix) or _UNSUPPORTED_BY_MULTICODEC.get(prefix)
+
 
 def alg_from_did_key(did: str) -> str | None:
     """The signature algorithm the ``did:key`` implies, or None if unrecognised.
@@ -78,23 +127,17 @@ def alg_from_did_key(did: str) -> str | None:
     authoritative and ``alg`` must agree with it.
     """
     _require()
-    if not did.startswith("did:key:z"):
+    raw = _did_key_bytes(did)
+    if raw is None:
         return None
-    try:
-        raw = base58.b58decode(did[len("did:key:z") :])
-    except Exception:
-        return None
-    return _ALG_BY_MULTICODEC.get(bytes(raw[:2]))
+    return _ALG_BY_MULTICODEC.get(raw[:2])
 
 
 def pubkey_from_did_key(did: str) -> bytes | None:
     """The 32-byte Ed25519 public key a ``did:key`` encodes, or None."""
     _require()
-    if not did.startswith("did:key:z"):
-        return None
-    try:
-        raw = base58.b58decode(did[len("did:key:z") :])
-    except Exception:
+    raw = _did_key_bytes(did)
+    if raw is None:
         return None
     if len(raw) != 34 or raw[:2] != _ED25519_MULTICODEC:
         return None
@@ -126,6 +169,8 @@ def sign(private_key: bytes, message: bytes) -> str:
 def verify(pubkey: bytes, message: bytes, sig_b64: str) -> bool:
     """True iff ``sig_b64`` is a valid Ed25519 signature of ``message``. Never raises."""
     _require()
+    if not isinstance(sig_b64, str) or len(sig_b64) > MAX_SIGNATURE_CHARS:
+        return False
     try:
         Ed25519PublicKey.from_public_bytes(pubkey).verify(base64.b64decode(sig_b64), message)
         return True

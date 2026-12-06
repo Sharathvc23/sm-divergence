@@ -19,7 +19,10 @@ Layout:
     ``SweepResult``, ``Finding``.
   - ``sm_divergence.discovery`` — the registry-integrity layer: ``RecordView``
     plus the ``HttpByIdResolver`` (NEST) and ``NandaIndexV2Resolver`` adapters.
-  - ``sm_divergence.record`` — the signed Corroboration Record (draft §9).
+  - ``sm_divergence.record`` — the signed Corroboration Record (draft §9), with
+    optional post-quantum (ML-DSA) signatures (``sm_divergence.pq``, SPEC §13.3).
+  - ``sm_divergence.algs`` — the signature-algorithm allow-lists of the formats
+    this library only verifies (SPEC §13.2).
 
 Quick start::
 
@@ -123,10 +126,22 @@ from .licensing import (
     verify_answer_scope,
     verify_history_proof,
 )
+from .pq import (
+    DEFAULT_PQ_POLICY,
+    PQ_EXTENSION_KEY,
+    PQ_POLICIES,
+    PQ_PROFILE,
+    PQKeyResolver,
+    PQUnavailableError,
+    pq_available,
+)
 from .record import (
     ACCEPTED_RECORD_VERSIONS,
     CORROBORATION_VERSION,
+    RecordVerification,
     build_corroboration_record,
+    check_corroboration_record,
+    pq_signing_input,
     sign_sweep,
     verify_corroboration_record,
 )
@@ -223,4 +238,14 @@ __all__ = [
     "verified_did",
     "verify_corroboration_record",
     "verify_self_description",
+    "DEFAULT_PQ_POLICY",
+    "PQ_EXTENSION_KEY",
+    "PQ_POLICIES",
+    "PQ_PROFILE",
+    "PQKeyResolver",
+    "PQUnavailableError",
+    "RecordVerification",
+    "check_corroboration_record",
+    "pq_available",
+    "pq_signing_input",
 ]

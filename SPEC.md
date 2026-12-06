@@ -3,8 +3,8 @@
 **Spec version:** `divergence/0.4-draft`
 **Status:** DRAFT / Working Draft
 **Version identifier (wire):** `divergence/0.3`
-**Last edited:** 2026-11-19
-**Signing/identity substrate (optional):** JCS canonicalization, Ed25519, `did:key` — the convention shared across the `sm-*` family.
+**Last edited:** 2026-12-06
+**Signing/identity substrate (optional):** JCS canonicalization, Ed25519, `did:key` — the convention shared across the `sm-*` family. Optional post-quantum (ML-DSA, FIPS 204) signatures on the Corroboration Record follow the hybrid profile `sm-signing/hybrid/v1` (§13.3).
 
 The keywords MUST, MUST NOT, SHOULD, SHOULD NOT, MAY are to be interpreted as in RFC 2119.
 
@@ -322,7 +322,9 @@ and withhold its superseded target from the field comparison.
      `endpoint`. With verification keys configured, nothing unsigned is used and
      the badge route is not requested:
      - `GET {log}/v1/agents/{agentId}/receipt` MUST verify as a receipt under a
-       configured key: a COSE_Sign1 with algorithm ES256, an attached payload,
+       configured key: a COSE_Sign1 whose protected-header algorithm is in the
+       verifier's allow-list (default and only supported value ES256, `-7`;
+       §13.2), an attached payload,
        and an inclusion proof under which `SHA-256(0x00 || payload)` walks to
        the stated root (`RFC 9162` §2.1.3.2). The event is the one sealed in that
        payload, and its `ansId` MUST equal the `agentId` asked for.
@@ -568,6 +570,10 @@ Rules:
    comparison from recorded bytes. A record with no `binding` members reads as
    "no binding", which is the conservative interpretation, and earlier
    versions remain verifiable.
+6. A record MAY carry post-quantum signatures in the OPTIONAL member
+   `stellarminds.ai.hybrid_signatures` (§13.3). It is an ordinary member for
+   rules 1 and 2: `record_id` and `signature` cover it. A verifier that does not
+   implement §13.3 verifies such a record unchanged.
 
 ## 10. Ownership map (what this is *not*)
 
@@ -600,3 +606,159 @@ reused by every layer.
 - A quorum reducer over findings (*k*-of-*n* agreement) for >2 sources.
 - Durable per-source divergence history (source reputation).
 - A normative wire schema for a shareable `Finding` (cross-tool interchange).
+
+## 13. Signature algorithms
+
+### 13.1 Inventory
+
+Every place this library verifies a signature, or reads key material that a
+signature would rest on, in one of three classes: **(a)** formats this library
+defines and signs itself; **(b)** formats it only verifies, defined elsewhere;
+**(c)** places where no signature is verified at all.
+
+| # | Object | Code | Class | Algorithm today | Agility in this release |
+|---|--------|------|-------|-----------------|-------------------------|
+| 1 | Corroboration Record (§9) | `record.py` | (a) | Ed25519 over JCS of every member but `signature`; key from the `sweeper` `did:key`; `alg` member bound to that key type | Optional hybrid ML-DSA container (§13.3) |
+| 2 | Self-description (§8) | `identity/selfdesc.py` | (a) | Ed25519 over JCS; key from `subject` | None (§13.3, scope) |
+| 3 | Operator description | `identity/operator.py` | (a) | Ed25519 over JCS; key from `subject` | None (§13.3, scope) |
+| 4 | Answer Scope | `licensing/answer_scope.py` | (a) | Ed25519 over JCS; key from `subject` | None (§13.3, scope) |
+| 5 | Signed record behind the verified-DID adapter | `discovery/attestation.py` | (b) | Ed25519 over JCS of `record`; key from `record.did` | JOSE allow-list, default `{EdDSA}` (§13.2) |
+| 6 | Transparency-log receipt (COSE_Sign1) | `discovery/log_receipt.py` `verify_receipt` | (b) | ES256 (`-7`), P-256 key pinned by `kid` | COSE allow-list, default `{-7}` (§13.2) |
+| 7 | Transparency-log status token (COSE_Sign1) | `discovery/log_receipt.py` `verify_status_token` | (b) | ES256 (`-7`) | COSE allow-list, default `{-7}` (§13.2) |
+| 8 | Log verification keys | `discovery/log_receipt.py` `parse_root_keys` | (b), key only | ECDSA P-256 SPKI; stated key hash checked | Unchanged: the key type follows the receipt algorithm |
+| 9 | `did:key` resolution | `identity/didkey.py` | (c) | Key read from the identifier and compared | None needed |
+| 10 | `did:web` document; `UniversalResolverResolver` result | `identity/didweb.py`, `identity/universal.py` | (c) | The first `publicKeyMultibase` is read and compared; the document is not signed | None needed |
+| 11 | `AnsV2Resolver` record | `discovery/ans_v2.py` | (c) | Verification is the injected adapter's; this library verifies nothing | Caller's |
+| 12 | DNS answers | `discovery/dns_records.py` | (c) | DNSSEC is validated by the recursive resolver (the AD bit), not here | None needed |
+| 13 | `history_proof` envelope | `licensing/history.py` | (c) | Opaque; never verified by this library | None needed |
+| 14 | Demo in-browser verifier | `demo/static/verify.js` | (a), reader | Ed25519 only; it checks records the demo site issued, which never carry a container | Unchanged by design |
+
+### 13.2 Formats this library only verifies
+
+For (b) the algorithm is the format's choice. This library MUST NOT add an
+algorithm to such a format, post-quantum or otherwise. Each verifier's single
+algorithm is an explicit allow-list (`sm_divergence.algs`) whose default is
+exactly what earlier releases accepted:
+
+- **COSE** (rows 6 and 7). `allowed_algs` holds COSE algorithm identifiers
+  (IANA COSE Algorithms registry: `-7` ES256, `-8` EdDSA, RFC 9053; `-48`,
+  `-49`, `-50` ML-DSA-44/65/87, RFC 9964). The supported set, and the default,
+  is `{-7}`. The algorithm is read from the protected header only. A missing
+  algorithm is refused with reason `alg-missing`; an identifier that is not a
+  known signature algorithm with `alg-unknown`; a known one outside the
+  allow-list with `alg-not-allowed`. The message names the algorithm. In
+  `AnsLogResolver` each of these is `error`/`unverifiable`, like any other
+  verification failure.
+- **JOSE names** (row 5). `allowed_algs` holds JOSE algorithm names (RFC 7518,
+  RFC 8037, RFC 9964). The supported set, and the default, is `{EdDSA}`. The
+  key type is read from the `did:key` multicodec and is authoritative. A
+  `did:key` of another recognised type (P-256, P-384, secp256k1, ML-DSA-44/65/87)
+  is refused with reason `alg-unsupported`, naming the algorithm
+  (`verify_signed_record`); no DID enters the comparison, as before.
+- An allow-list that names an algorithm the verifier cannot check, or is empty,
+  is a caller error and raises `ValueError` when it is configured. It is never
+  accepted and then silently left unchecked.
+
+Identifiers are bounded before they are decoded: a `did:key` longer than
+`MAX_DID_KEY_CHARS` (4,104) and a signature longer than `MAX_SIGNATURE_CHARS`
+(8,192) are refused undecoded. No input a released version accepted exceeds
+either bound.
+
+### 13.3 Post-quantum signatures on the Corroboration Record
+
+A record MAY carry one or more ML-DSA (FIPS 204) signatures next to its Ed25519
+`signature`, in the hybrid container of the profile `sm-signing/hybrid/v1`, held
+by the OPTIONAL member `stellarminds.ai.hybrid_signatures`:
+
+```
+"stellarminds.ai.hybrid_signatures": {
+  "v": 1,
+  "signatures": [
+    { "alg": "ml-dsa-65", "kid": "sha256:<64 hex>", "sig": "<base64>", "pub": "<multibase>" }
+  ]
+}
+```
+
+`alg` is one of `ml-dsa-44`, `ml-dsa-65` (recommended), `ml-dsa-87`. `kid` is
+`sha256:` and the lowercase hex SHA-256 of the raw ML-DSA public key. `sig` is
+padded standard base64. `pub`, OPTIONAL, is multibase base58btc of the
+multicodec (`0x1210`/`0x1211`/`0x1212`) and the raw public key; without it a
+verifier needs a key resolver or a pin. The record's `version` stays
+`corroboration/0.4`: a record carrying the member is a valid record under §9 for
+a verifier that has never heard of it, and every earlier release verifies it.
+
+**Signing order.**
+
+1. Build the record body (every member but `record_id` and `signature`) with
+   the container embedded, its entries holding `alg`, `kid` (and `pub`) but no
+   `sig`.
+2. The post-quantum signing input is `"sm-signing/hybrid/v1" || 0x00 || C`,
+   where `C` is the JCS of the record **without `record_id` and `signature`**
+   and with every entry's `sig` absent. `record_id` is left out because it is
+   the CORR-DIGEST of the completed body, container included, so it cannot be an
+   input to a signature inside that container; it is a function of the members
+   the post-quantum signature does cover.
+3. Fill each entry's `sig`.
+4. Compute `record_id` (§9 rule 1) and the Ed25519 `signature` (§9 rule 2)
+   exactly as before. Both now cover the completed container. Removing or
+   altering a post-quantum signature therefore breaks `record_id` and the
+   Ed25519 signature.
+
+**Verification.** The checks of §9 run first and unchanged: version, structure,
+`trusted_sweeper`, `record_id`, `alg`, the Ed25519 signature. The container is
+checked last, under the verifier's `pq_policy`:
+
+- `classical` — the container is ignored. **This is the default.** A default of
+  `auto` would reject a record carrying a damaged container, which every earlier
+  release accepts; checking the container is therefore the verifier's explicit
+  choice.
+- `auto` — every entry that can be checked (backend installed and a key
+  available) MUST verify; a wrong signature, a `kid` that does not match the
+  key, a malformed container or an unknown `alg` rejects. An entry that cannot be
+  checked leaves the record accepted on its Ed25519 signature, reported
+  `not-checked`.
+- `pq-required` — a container MUST be present and at least one entry MUST
+  verify under a key the verifier trusts: one its key resolver returned, or one
+  pinned for the sweeper. A key that only the record's own `pub` vouches for
+  does not count (`key-untrusted`) unless the verifier opts in with
+  `pq_trust_inline_pub`. Missing backend, missing key and missing container all
+  reject.
+
+The result reports separately: the Ed25519 outcome (`classical_ok`), whether a
+container is present (`pq_present`), the post-quantum status (`verified`,
+`failed` or `not-checked`, never collapsed), the reason, and where the key came
+from (`resolver`, `pinned` or `inline`).
+
+**Whose key.** The key resolver is called as `resolver(issuer, alg, kid)` where
+`issuer` is the record's `sweeper`, the Ed25519 `did:key` whose signature has
+just verified. A key is trusted only for the sweeper it was registered for: a
+key held for sweeper A never verifies a record whose sweeper is B, under `auto`
+or `pq-required`.
+
+**Key binding.** The sweeper's Ed25519 `did:key` stays its name. The ML-DSA key
+is bound to it by the record itself (the Ed25519 signature covers `kid` and
+`pub`; the post-quantum signature covers `sweeper`), and by a binding store that
+pins the key per sweeper. A pin for a sweeper makes `auto` as strict as
+`pq-required` for that sweeper. Verification never writes a pin unless asked
+(`pq_pin_new`), and then only for a record that passed every check: the
+container is the last check, so a record rejected anywhere leaves no pin.
+
+**Limitation.** Once Ed25519 can be broken, a binding between a sweeper and its
+ML-DSA key is only as good as the record of it made before that point. Pin (or
+log) bindings early. A record whose post-quantum signature is checked only
+against the record's own `pub` resists nothing an attacker able to forge Ed25519
+could do: that attacker chooses the `pub`.
+
+**Without the implementation.** The profile is implemented by the `sm-signing`
+package (the `pq` extra), imported only when needed. Without it a container is
+reported `not-checked` / `backend-unavailable` under `auto`, rejected under
+`pq-required`, and a pinned sweeper's records are rejected under `auto` too.
+Issuing a hybrid record without it is an error, never a record silently issued
+without the post-quantum signature.
+
+**Scope.** The self-description, operator description and Answer Scope (rows
+2–4) carry no post-quantum signature in this release. They are verified when a
+sweep fetches them and superseded by `seq`; what persists as evidence of a sweep
+is the Corroboration Record, which binds an Answer Scope by its digest. None of
+the three defines an extension member, and adding one would need the same
+treatment as §13.3 on every path that verifies them.

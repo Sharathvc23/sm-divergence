@@ -16,7 +16,7 @@ change to the core diff.
 
 from .ans_log import OUTCOME_NO_BADGE, AnsLogResolver, split_badge_url
 from .ans_v2 import AnsV2Resolver, ans_agent_adapter, identity_ansname
-from .attestation import signed_record_adapter, verified_did
+from .attestation import SignedRecordCheck, signed_record_adapter, verified_did, verify_signed_record
 from .catalog import (
     CATALOG_MEDIA_TYPE,
     OUTCOME_AMBIGUOUS_ENTRY,
@@ -158,6 +158,8 @@ __all__ = [
     "target_to_view",
     "txt_rows_from_text",
     "verified_did",
+    "verify_signed_record",
+    "SignedRecordCheck",
     "verify_receipt",
     "verify_status_token",
 ]

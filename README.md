@@ -87,6 +87,7 @@ pip install sm-divergence                 # omission + endpoint/key checks (http
 pip install "sm-divergence[attestation]"  # + verified-DID checks (Ed25519/did:key)
 pip install "sm-divergence[dns]"          # + a DNS zone as a source (SVCB / TXT)
 pip install "sm-divergence[ans]"          # + a registration log, with receipt verification
+pip install "sm-divergence[attestation,pq]"  # + optional post-quantum (ML-DSA) signatures on records
 ```
 
 ## Quick start
@@ -144,6 +145,53 @@ records = sign_sweep(results, sweeper_private_key=my_ed25519_key)  # needs [atte
 # record_id = SHA-256(JCS(body)); signed by the sweeper's did:key
 assert all(verify_corroboration_record(r) for r in records)  # verifies offline
 ```
+
+#### Post-quantum signatures (optional)
+
+A record can also carry ML-DSA (FIPS 204) signatures next to its Ed25519
+signature, in the hybrid container of the profile `sm-signing/hybrid/v1`
+(SPEC §13.3). It needs the `pq` extra. The record stays `corroboration/0.4`:
+every earlier release still verifies it, and a record issued without
+`pq_signer` is byte-for-byte what it always was.
+
+```python
+from sm_signing import SigAlg, generate_secret, load_signer
+from sm_divergence import check_corroboration_record, sign_sweep
+
+ml_dsa = load_signer(SigAlg.ML_DSA_65, generate_secret(SigAlg.ML_DSA_65))
+records = sign_sweep(results, sweeper_private_key=my_ed25519_key, pq_signer=ml_dsa)
+
+# The resolver is asked about the record's own sweeper only: a key you hold for
+# one sweeper never verifies another sweeper's record.
+trusted = {my_sweeper_did: ml_dsa.public_key_bytes()}
+result = check_corroboration_record(
+    records[0],
+    pq_policy="pq-required",  # or "auto"; the default is "classical"
+    pq_key_resolver=lambda issuer, alg, kid: trusted.get(issuer),
+)
+result.ok, result.pq_status, result.pq_reason, result.pq_key_source
+# (True, 'verified', 'verified', 'resolver')
+```
+
+Verification defaults to `pq_policy="classical"`, which ignores the container:
+`auto` would reject a record with a damaged container that earlier releases
+accept, so checking it is the verifier's choice. Under `auto` an entry that
+cannot be checked (no backend, no key) leaves the record accepted on Ed25519 and
+reported `not-checked`, never `verified`. Under `pq-required` the record needs a
+post-quantum signature that verifies under a key you trust (your resolver, or a
+key pinned with `pq_binding_store`); the record's own `pub` is not enough unless
+you pass `pq_trust_inline_pub=True`. `pq_pin_new=True` pins the key of a record
+that passed every check, never of one that was rejected.
+
+#### Algorithms of formats this library only verifies
+
+A transparency log's receipt and status token (COSE, ES256) and the signed
+record behind the verified-DID adapter (Ed25519) are formats defined elsewhere,
+so this library does not add algorithms to them. Each has an explicit
+allow-list, `allowed_algs`, whose default is exactly what earlier releases
+accepted; anything else is refused with a reason that names the algorithm
+(`ReceiptError.reason`, `verify_signed_record(...).reason`). SPEC §13.1 lists
+every place a signature is verified.
 
 ## CLI
 

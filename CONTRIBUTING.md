@@ -27,5 +27,8 @@ sign-off model. Add `Signed-off-by: Your Name <you@example.com>` to every commit
   a layer supplies a view (`comparable()`) and thin resolvers, nothing more.
 - **No new crypto.** The optional DID check reuses the family convention
   (Ed25519 / `did:key` / JCS). Do not re-implement it elsewhere.
+  Post-quantum (ML-DSA) signatures come only from the `sm-signing` package,
+  through the optional `pq` extra (SPEC §13.3); never implement ML-DSA here,
+  and never add an algorithm to a format this library only verifies (SPEC §13.2).
 - **No expansion of the classification (SPEC §3), the view contract (SPEC §4), or
   the diff (SPEC §5) without an RFC-style PR to `SPEC.md` first.**

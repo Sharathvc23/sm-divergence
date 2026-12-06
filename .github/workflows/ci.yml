@@ -31,3 +31,24 @@ jobs:
           uv run python examples/known_subject_sweep.py
           uv run python examples/identity_key_divergence.py
           uv run python examples/signed_self_description.py
+
+  # Post-quantum (ML-DSA) signatures on Corroboration Records need the optional
+  # `pq` extra. The job above runs without it on purpose: it proves the library
+  # imports and behaves exactly as before when the extra is missing (the hybrid
+  # tests skip there). This job installs the extra and runs the whole suite with
+  # SM_DIVERGENCE_REQUIRE_PQ=1, which turns any such skip into a failure.
+  pq:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Pin Python
+        run: uv python pin ${{ matrix.python-version }}
+      - run: uv sync --locked --extra dev --extra pq
+      - run: uv run mypy sm_divergence
+      - run: uv run pytest -v
+        env:
+          SM_DIVERGENCE_REQUIRE_PQ: "1"
