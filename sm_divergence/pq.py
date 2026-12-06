@@ -33,13 +33,17 @@ its answer wins; otherwise the key is the entry's own ``pub``, or the key pinned
 for the sweeper. ``pq-required`` counts only a key the verifier trusts (resolver
 or pin): a signature that verifies under nothing but the record's own ``pub`` is
 ``not-checked`` / ``key-untrusted`` there, because whoever can forge the Ed25519
-signature can put a key of their own in ``pub``.
+signature can put a key of their own in ``pub``. When the verifier supplied a
+resolver and it holds no key for the sweeper's ``kid``, the same signature is
+``not-checked`` / ``key-untrusted`` under ``auto`` too: an unknown key is not an
+inline key. ``pq_pin_new`` never pins a key that only ``pub`` vouches for, unless
+the verifier passes ``pq_trust_inline_pub=True`` (trust on first use).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, cast
 
 from . import _signing
@@ -93,11 +97,17 @@ PQ_KEY_SOURCES = (PQ_KEY_RESOLVER, PQ_KEY_PINNED, PQ_KEY_INLINE)
 #:
 #: It is asked for every container entry, with or without ``pub``, and a key it
 #: returns is the key that is used: it is checked against ``kid``, and an entry
-#: whose ``pub`` is a different key fails (``key-conflict``). The simplest
-#: resolver, a map from issuer to that issuer's key, returns the issuer's key
-#: whatever ``kid`` is asked about, so an entry naming another key fails
-#: (``kid-mismatch``). If it raises, or returns anything but key bytes or
-#: ``None``, the record is rejected (``resolver-error``).
+#: whose ``pub`` is a different key fails (``key-conflict``). ``None`` means "I
+#: hold no key for this issuer and ``kid``": a signature that then verifies only
+#: under the entry's own ``pub`` is ``not-checked`` / ``key-untrusted``, under
+#: ``auto`` as under ``pq-required``, unless ``pq_trust_inline_pub=True``.
+#:
+#: Index it by issuer AND ``kid``: a sweeper may sign with several keys (two
+#: entries during a key rotation), and a map from issuer to one key returns that
+#: key whatever ``kid`` is asked about, so every other entry fails
+#: (``kid-mismatch``) and the record is rejected. If it raises, or returns
+#: anything but key bytes or ``None``, the record is rejected
+#: (``resolver-error``).
 PQKeyResolver = Callable[[str, str, str], bytes | None]
 
 _INSTALL_HINT = "install the 'pq' extra: pip install 'sm-divergence[attestation,pq]'"
@@ -331,8 +341,14 @@ def check(
     what a pin in ``binding_store`` is looked up (and, with ``pin_new``, recorded)
     under; with a store it must be the canonical spelling of that ``did:key``.
 
-    ``pin_new`` lets an accepted record whose every entry verified pin its key for
-    a sweeper that has no pin yet. The caller makes this the LAST check of a
+    With ``resolver`` given and ``trust_inline_pub`` false, a signature that
+    verifies only under the entry's own ``pub`` (the resolver returned ``None``)
+    is ``not-checked`` / ``key-untrusted`` under every policy.
+
+    ``pin_new`` lets an accepted record pin its key for a sweeper that has no pin
+    yet, when every entry verified under a key the verifier vouches for
+    (``resolver`` or ``pinned``), or under ``pub`` with ``trust_inline_pub``
+    (trust on first use). The caller makes this the LAST check of a
     verification, so a pin is only ever written for a record that is accepted.
 
     Never raises for a bad record, nor for a resolver that raises. An exception
@@ -354,26 +370,101 @@ def check(
         return _check_without_implementation(present, required=required, binding_store=binding_store, subject=subject)
     if present and container is None:
         return PQCheck(False, True, PQ_FAILED, "malformed-container", "container must be a JSON object")
-    try:
-        result = verify_hybrid(
-            container if present else None,
-            canonical_for,
-            classical_ok=True,
-            policy=policy,
-            resolver=_resolver_for_issuer(resolver, subject),
-            binding_store=binding_store,
-            subject=subject if binding_store is not None else None,
-            trust_inline_pub=trust_inline_pub,
-            pin_new=pin_new,
+
+    def run(write_pin: bool) -> tuple[PQCheck, Sequence[Any]]:
+        try:
+            result = verify_hybrid(
+                container if present else None,
+                canonical_for,
+                classical_ok=True,
+                policy=policy,
+                resolver=_resolver_for_issuer(resolver, subject),
+                binding_store=binding_store,
+                subject=subject if binding_store is not None else None,
+                trust_inline_pub=trust_inline_pub,
+                pin_new=write_pin,
+            )
+        except RecursionError:
+            detail = "container is nested too deeply to process"
+            return PQCheck(False, present, PQ_FAILED, "malformed-container", detail), ()
+        checked = PQCheck(
+            bool(result.accepted),
+            present,
+            str(result.pq_status),
+            str(result.reason),
+            str(result.detail),
+            key_source=None if result.key_source is None else str(result.key_source),
+            pin_required=bool(result.pin_required),
         )
-    except RecursionError:
-        return PQCheck(False, present, PQ_FAILED, "malformed-container", "container is nested too deeply to process")
-    return PQCheck(
-        bool(result.accepted),
-        present,
-        str(result.pq_status),
-        str(result.reason),
-        str(result.detail),
-        key_source=None if result.key_source is None else str(result.key_source),
-        pin_required=bool(result.pin_required),
+        entries = tuple(result.entries)
+        if resolver is not None and not trust_inline_pub:
+            checked = _distrust_inline(checked, entries)
+        return checked, entries
+
+    # Decide without writing anything. A pin, if one is due, is written by a
+    # second call below, so that this module, not the profile implementation,
+    # decides which keys may be pinned.
+    checked, entries = run(False)
+    if not (pin_new and binding_store is not None and checked.accepted and not checked.pin_required):
+        return checked
+    if not _pinnable(entries, trust_inline_pub=trust_inline_pub):
+        if not any(_is(e.key_source, PQ_KEY_INLINE) for e in entries):
+            return checked  # not every entry verified: nothing to pin, as before
+        return replace(
+            checked,
+            detail=(
+                f"{checked.detail}; no pin was written: a pin needs every entry to verify under a key "
+                "the verifier vouches for (resolver or pin), and only the record's own 'pub' vouches "
+                "for this one (pq_trust_inline_pub=True pins it: trust on first use)"
+            ),
+        )
+    pinned, _ = run(True)
+    return pinned
+
+
+def _is(value: Any, expected: str) -> bool:
+    return value is not None and str(value) == expected
+
+
+def _distrust_inline(checked: PQCheck, entries: Sequence[Any]) -> PQCheck:
+    """Apply "an unknown key is not an inline key" (SPEC §13.3) for a verifier
+    that supplied a key resolver and did not pass ``pq_trust_inline_pub``.
+
+    The resolver was asked about this sweeper's ``kid`` and holds no key for it.
+    An entry that then verifies under nothing but the record's own ``pub`` is
+    not trusted: whoever can forge the Ed25519 signature chose that ``pub``.
+    Under ``pq-required`` (and for a pinned sweeper) the profile implementation
+    already reports such an entry as ``key-untrusted``. Under ``auto`` it would
+    report it ``verified`` / ``inline``; here that becomes ``not-checked`` /
+    ``key-untrusted``, unless another entry verified under a key the verifier
+    vouches for, which is then what the result rests on.
+    """
+    if not (checked.accepted and checked.status == PQ_VERIFIED):
+        return checked
+    verified = [e for e in entries if _is(e.status, PQ_VERIFIED)]
+    if any(not _is(e.key_source, PQ_KEY_INLINE) for e in verified):
+        # A trusted key verified; the implementation reports that one as the basis.
+        return checked
+    return replace(
+        checked,
+        accepted=not checked.pin_required,
+        status=PQ_NOT_CHECKED,
+        reason="key-untrusted",
+        detail=(
+            "the ML-DSA signature verifies only under the record's own 'pub', and the key resolver "
+            "holds no key for this sweeper and kid, so the post-quantum signature is not trusted "
+            "(the record rests on its Ed25519 signature)"
+        ),
+        key_source=PQ_KEY_INLINE,
     )
+
+
+def _pinnable(entries: Sequence[Any], *, trust_inline_pub: bool) -> bool:
+    """Whether ``pq_pin_new`` may pin: every entry verified, and each under a key
+    the verifier vouches for (``resolver`` or ``pinned``). A key that only the
+    record's own ``pub`` vouches for is pinned only with ``pq_trust_inline_pub``
+    (trust on first use); otherwise whoever holds the Ed25519 key could pin an
+    ML-DSA key of their own and lock the real sweeper out."""
+    if not entries or not all(_is(e.status, PQ_VERIFIED) for e in entries):
+        return False
+    return trust_inline_pub or not any(_is(e.key_source, PQ_KEY_INLINE) for e in entries)

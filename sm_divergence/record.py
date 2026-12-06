@@ -38,8 +38,9 @@ A record MAY also carry post-quantum (ML-DSA) signatures next to its Ed25519
 signature, in one extra member holding the hybrid container (SPEC §13.3,
 ``sm_divergence.pq``). Without ``pq_signer`` a record is byte-for-byte what it
 always was. Verification defaults to the ``classical`` policy, which ignores the
-container, so a default verifier accepts exactly what every earlier release
-accepted.
+container, so for a default verifier the container changes nothing (SPEC §13.2
+lists the non-canonical encodings this release refuses that earlier ones
+accepted).
 
 Requires the ``attestation`` extra (Ed25519 / did:key / JCS); post-quantum
 signatures also need the ``pq`` extra.
@@ -305,16 +306,21 @@ def check_corroboration_record(
     (Ed25519) against that key; and last, the post-quantum container under
     ``pq_policy`` (SPEC §13.3).
 
-    ``pq_policy`` defaults to ``classical``, which ignores the container: the
-    default accepts exactly what every earlier release accepted. ``auto`` checks
+    ``pq_policy`` defaults to ``classical``, which ignores the container, so a
+    record carrying a damaged container is accepted as earlier releases accept
+    it. ``auto`` checks
     every entry that can be checked and rejects one that fails; ``pq-required``
     needs at least one entry that verifies under a key the verifier trusts.
     ``pq_key_resolver(issuer, alg, kid)`` is asked about the record's
-    ``sweeper`` only. ``pq_binding_store`` holds pinned keys per sweeper;
-    ``pq_pin_new`` pins the key of an accepted record whose every entry verified,
-    and only then — the post-quantum check is the last one, so a rejected record
-    never leaves a pin. ``pq_trust_inline_pub`` lets a key that only the record's
-    own ``pub`` vouches for satisfy ``pq-required``.
+    ``sweeper`` only; when it returns ``None``, a signature that verifies only
+    under the record's own ``pub`` is ``not-checked`` / ``key-untrusted``, under
+    ``auto`` too. ``pq_binding_store`` holds pinned keys per sweeper;
+    ``pq_pin_new`` pins the key of an accepted record whose every entry verified
+    under a key the verifier vouches for (resolver or pin), and only then — the
+    post-quantum check is the last one, so a rejected record never leaves a pin.
+    ``pq_trust_inline_pub`` lets a key that only the record's own ``pub`` vouches
+    for count: it satisfies ``pq-required``, counts under ``auto`` when the
+    resolver holds no key, and may be pinned (trust on first use).
 
     Never raises for the record. Raises ``ValueError`` / ``TypeError`` for a
     caller mistake (an unknown policy, a non-``bool`` switch, an option that has

@@ -148,6 +148,21 @@ def resolver_for(*trusted: tuple[str, Signer]) -> PQKeyResolver:
     return resolve
 
 
+def resolver_by_kid(*trusted: tuple[str, Signer]) -> PQKeyResolver:
+    """A key resolver indexed by sweeper AND ``kid``: for each ``(sweeper did,
+    signer)`` pair it returns the signer's key when asked about that sweeper and
+    that key's ``kid``, and ``None`` otherwise. This is the shape the README
+    shows, and the one that lets a sweeper hold several keys."""
+    keys: dict[tuple[str, str], bytes] = {
+        (did, kid_of(signer)): bytes(signer.public_key_bytes()) for did, signer in trusted
+    }
+
+    def resolve(issuer: str, alg: str, kid: str) -> bytes | None:
+        return keys.get((issuer, kid))
+
+    return resolve
+
+
 def store() -> BindingStore:
     from sm_signing import InMemoryBindingStore
 

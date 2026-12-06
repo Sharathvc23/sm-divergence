@@ -308,9 +308,12 @@ def test_a_resolver_that_raises_rejects_without_raising(key: bytes, pq: Any) -> 
 def test_verification_never_pins_unless_asked(key: bytes, pq: Any) -> None:
     pins = store()
     record = hybrid(key, pq)
-    assert verify_corroboration_record(record, pq_policy="auto", pq_binding_store=pins)
+    resolver = resolver_for((did_of(key), pq))
+    assert verify_corroboration_record(record, pq_policy="auto", pq_key_resolver=resolver, pq_binding_store=pins)
     assert pins.get(did_of(key)) is None
-    assert verify_corroboration_record(record, pq_policy="auto", pq_binding_store=pins, pq_pin_new=True)
+    assert verify_corroboration_record(
+        record, pq_policy="auto", pq_key_resolver=resolver, pq_binding_store=pins, pq_pin_new=True
+    )
     pinned = pins.get(did_of(key))
     assert pinned is not None and pinned.kid == kid_of(pq)
     # From now on the pinned key is required, under auto too.
@@ -330,11 +333,16 @@ def test_verification_never_pins_unless_asked(key: bytes, pq: Any) -> None:
     ],
 )
 def test_a_rejected_record_leaves_no_pin(key: bytes, pq: Any, label: str, spoil: Any, trusted: str | None) -> None:
+    # With a resolver that vouches for the key, so that the unspoiled record
+    # does pin: without it nothing would pin and this test would prove nothing.
+    resolver = resolver_for((did_of(key), pq))
+    kwargs: dict[str, Any] = {"pq_policy": "auto", "pq_key_resolver": resolver, "pq_pin_new": True}
+    control = store()
+    assert check_corroboration_record(hybrid(key, pq), pq_binding_store=control, **kwargs).ok
+    assert control.get(did_of(key)) is not None
     pins = store()
     record = spoil(hybrid(key, pq), key)
-    result = check_corroboration_record(
-        record, trusted_sweeper=trusted, pq_policy="auto", pq_binding_store=pins, pq_pin_new=True
-    )
+    result = check_corroboration_record(record, trusted_sweeper=trusted, pq_binding_store=pins, **kwargs)
     assert not result.ok, label
     assert pins.get(did_of(key)) is None, label
 
