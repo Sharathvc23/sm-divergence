@@ -87,6 +87,7 @@ pip install sm-divergence                 # omission + endpoint/key checks (http
 pip install "sm-divergence[attestation]"  # + verified-DID checks (Ed25519/did:key)
 pip install "sm-divergence[dns]"          # + a DNS zone as a source (SVCB / TXT)
 pip install "sm-divergence[ans]"          # + a registration log, with receipt verification
+pip install "sm-divergence[attestation,pq]"  # + optional post-quantum (ML-DSA) signatures on records
 ```
 
 ## Quick start
@@ -144,6 +145,71 @@ records = sign_sweep(results, sweeper_private_key=my_ed25519_key)  # needs [atte
 # record_id = SHA-256(JCS(body)); signed by the sweeper's did:key
 assert all(verify_corroboration_record(r) for r in records)  # verifies offline
 ```
+
+#### Post-quantum signatures (optional)
+
+A record can also carry ML-DSA (FIPS 204) signatures next to its Ed25519
+signature, in the hybrid container of the profile `sm-signing/hybrid/v1`
+(SPEC §13.3). It needs the `pq` extra. The record stays `corroboration/0.4`:
+every earlier release still verifies it, and a record issued without
+`pq_signer` is byte-for-byte what it always was.
+
+```python
+from sm_signing import SigAlg, generate_secret, load_signer
+from sm_divergence import check_corroboration_record, sign_sweep
+
+ml_dsa = load_signer(SigAlg.ML_DSA_65, generate_secret(SigAlg.ML_DSA_65))
+records = sign_sweep(results, sweeper_private_key=my_ed25519_key, pq_signer=ml_dsa)
+
+# The keys you trust, indexed by sweeper AND kid. The resolver is asked about
+# the record's own sweeper only, and a sweeper may sign with several keys (two
+# entries while it rotates keys); a map from sweeper to one key would fail the
+# other entry and reject the record.
+from sm_signing import key_id
+
+pk = ml_dsa.public_key_bytes()
+trusted = {(my_sweeper_did, key_id(pk)): pk}
+result = check_corroboration_record(
+    records[0],
+    pq_policy="pq-required",  # or "auto"; the default is "classical"
+    pq_key_resolver=lambda issuer, alg, kid: trusted.get((issuer, kid)),
+)
+result.ok, result.pq_status, result.pq_reason, result.pq_key_source
+# (True, 'verified', 'verified', 'resolver')
+```
+
+Verification defaults to `pq_policy="classical"`, which ignores the container:
+`auto` would reject a record with a damaged container that earlier releases
+accept, so checking it is the verifier's choice. Under `auto` an entry that
+cannot be checked (no backend, no key) leaves the record accepted on Ed25519 and
+reported `not-checked`, never `verified`. Under `pq-required` the record needs a
+post-quantum signature that verifies under a key you trust (your resolver, or a
+key pinned with `pq_binding_store`); the record's own `pub` is not enough unless
+you pass `pq_trust_inline_pub=True`.
+
+When you give a resolver and it returns `None` for the record's sweeper and
+`kid`, that key is unknown to you, and the record's own `pub` does not stand in
+for it: the entry is `not-checked` / `key-untrusted`, so a key you hold for one
+sweeper, or a key someone put in `pub`, is never reported `verified` for another
+sweeper's record. Under `auto` such a record is still accepted on its Ed25519
+signature alone, as a record with no container would be; under `pq-required` it
+is rejected. `pq_trust_inline_pub=True` is the explicit way to count it.
+
+`pq_pin_new=True` pins the key of a record that passed every check, never of one
+that was rejected, and only a key your resolver returned or that is already
+pinned. A key that only the record's own `pub` vouches for is pinned only with
+`pq_trust_inline_pub=True`: that is trust on first use, and whoever signs first
+for that sweeper decides the pin.
+
+#### Algorithms of formats this library only verifies
+
+A transparency log's receipt and status token (COSE, ES256) and the signed
+record behind the verified-DID adapter (Ed25519) are formats defined elsewhere,
+so this library does not add algorithms to them. Each has an explicit
+allow-list, `allowed_algs`, whose default is the one algorithm earlier releases
+accepted; anything else is refused with a reason that names the algorithm
+(`ReceiptError.reason`, `verify_signed_record(...).reason`). SPEC §13.1 lists
+every place a signature is verified.
 
 ## CLI
 

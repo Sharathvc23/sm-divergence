@@ -180,6 +180,57 @@ def test_a_missing_version_is_rejected() -> None:
     assert verify_corroboration_record(signed) is False
 
 
+_UNHASHABLE = ([], ["corroboration/0.4"], {}, {"corroboration/0.4": 1})
+
+
+@pytest.mark.parametrize("policy", ("classical", "auto", "pq-required"))
+@pytest.mark.parametrize("value", _UNHASHABLE, ids=repr)
+def test_a_list_or_dict_version_is_rejected_never_raised(policy: str, value: object) -> None:
+    # `version` is tested for membership in a frozenset. An unhashable value (a
+    # JSON array or object) used to raise TypeError there, under every policy,
+    # in this release and the ones before it. Correctly re-signed, so the
+    # rejection is attributable to the version alone.
+    from sm_divergence import check_corroboration_record
+
+    key = _sweeper_key()
+    record = _resigned_with_version(
+        build_corroboration_record(_divergent_sweep(), sweeper_private_key=key),
+        value,  # type: ignore[arg-type]
+        key,
+    )
+    result = check_corroboration_record(record, pq_policy=policy)
+    assert result.ok is False and result.stage == "version"
+    assert verify_corroboration_record(record, pq_policy=policy) is False
+
+
+@pytest.mark.parametrize("policy", ("classical", "auto", "pq-required"))
+@pytest.mark.parametrize("field", ("signature", "record_id", "sweeper", "alg", "stellarminds.ai.hybrid_signatures"))
+@pytest.mark.parametrize("value", _UNHASHABLE, ids=repr)
+def test_list_or_dict_values_in_any_checked_field_are_rejected_never_raised(
+    policy: str, field: str, value: object
+) -> None:
+    from sm_divergence import check_corroboration_record, pq_available
+
+    key = _sweeper_key()
+    record = {**build_corroboration_record(_divergent_sweep(), sweeper_private_key=key), field: value}
+    assert check_corroboration_record(record, pq_policy=policy).ok is False
+    if field in ("signature", "record_id"):
+        return
+    # Re-signed, so only the hostile value can be what rejects the record.
+    record = _resigned_with_version(record, record["version"], key)
+    result = check_corroboration_record(record, pq_policy=policy)
+    if field != "stellarminds.ai.hybrid_signatures":
+        assert result.ok is False
+    elif policy == "classical" or (policy == "auto" and not pq_available()):
+        # `classical` ignores the container; without the `pq` extra `auto`
+        # cannot examine it. Either way it is accepted on Ed25519 alone and
+        # never reported as verified.
+        assert result.ok is True and result.pq_status == "not-checked"
+    else:
+        assert result.ok is False
+        assert result.pq_status == ("failed" if pq_available() else "not-checked")
+
+
 def test_records_are_built_at_the_current_version() -> None:
     record = build_corroboration_record(_divergent_sweep(), sweeper_private_key=_sweeper_key())
     assert record["version"] == "corroboration/0.4"

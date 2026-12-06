@@ -1,0 +1,1792 @@
+{
+ "all-agree": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "detail": "AGREE",
+     "name": "verdict is AGREE",
+     "ok": true
+    },
+    {
+     "name": "five claims, all present: the zone twice, the registry, the log, the catalog",
+     "ok": true
+    },
+    {
+     "name": "three digest spellings (base64url, SHA256:hex, sha256:hex) reduce to one view",
+     "ok": true
+    },
+    {
+     "name": "no findings",
+     "ok": true
+    },
+    {
+     "name": "the log's claim was read from its signed receipt and status token, not its unsigned badge",
+     "ok": true
+    },
+    {
+     "detail": "1/1",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 7,
+   "total": 7
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "check",
+    "\u2713 verdict is AGREE"
+   ],
+   [
+    "check",
+    "\u2713 five claims, all present: the zone twice, the registry, the log, the catalog"
+   ],
+   [
+    "check",
+    "\u2713 three digest spellings (base64url, SHA256:hex, sha256:hex) reduce to one view"
+   ],
+   [
+    "check",
+    "\u2713 no findings"
+   ],
+   [
+    "check",
+    "\u2713 the log's claim was read from its signed receipt and status token, not its unsigned badge"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ],
+   [
+    "Pim",
+    "All five answers name the same card with the same digest. Booking."
+   ]
+  ],
+  "records": [
+   {
+    "label": "the sweep",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "AGREE",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "different-card": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "detail": "DIVERGENT",
+     "name": "verdict is DIVERGENT",
+     "ok": true
+    },
+    {
+     "name": "every source gives the same address",
+     "ok": true
+    },
+    {
+     "detail": "{'digest'}",
+     "name": "the finding is a digest disagreement, and nothing else",
+     "ok": true
+    },
+    {
+     "name": "no document was fetched: the sources' stated digests are what is compared",
+     "ok": true
+    },
+    {
+     "detail": "1/1",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 6,
+   "total": 6
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "catalog",
+    "Same address for the card, but the digest I list is sha256:321e9e620397a984\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:321e9e620397a984\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: digest \u2014 catalog say sha256:321e9e620397a9844e43d4b83fd9f5a249ee40aa0ddefa485825a7943292aa8d; log, registry, zone say sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3"
+   ],
+   [
+    "check",
+    "\u2713 verdict is DIVERGENT"
+   ],
+   [
+    "check",
+    "\u2713 every source gives the same address"
+   ],
+   [
+    "check",
+    "\u2713 the finding is a digest disagreement, and nothing else"
+   ],
+   [
+    "check",
+    "\u2713 no document was fetched: the sources' stated digests are what is compared"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ],
+   [
+    "Pim",
+    "Same address everywhere, but the catalog expects a different document there than the others do. Either the card changed and someone hasn't caught up, or someone is describing a different card."
+   ]
+  ],
+  "records": [
+   {
+    "label": "the sweep",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:321e9e620397a9844e43d4b83fd9f5a249ee40aa0ddefa485825a7943292aa8d",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "field": "digest",
+        "values": {
+         "catalog": "sha256:321e9e620397a9844e43d4b83fd9f5a249ee40aa0ddefa485825a7943292aa8d",
+         "log": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+         "registry": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+         "zone": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3"
+        }
+       },
+       "kind": "digest"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "forged-receipt": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /catalog/.well-known/ai-catalog.json",
+   "GET /log/root-keys",
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json",
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "name": "read as served, the impersonated log counts as a source backing the tampered zone",
+     "ok": true
+    },
+    {
+     "name": "verified against the key the responder serves, the forged receipt passes: self-consistent proves nothing",
+     "ok": true
+    },
+    {
+     "detail": "error/unverifiable",
+     "name": "against the pinned key the receipt is refused: outcome unverifiable, no claim",
+     "ok": true
+    },
+    {
+     "detail": "['catalog', 'registry', 'zone']",
+     "name": "the tampered zone now stands alone against the registry and the catalog",
+     "ok": true
+    },
+    {
+     "name": "all three sweeps are DIVERGENT; what differs is who is counted on which side",
+     "ok": true
+    },
+    {
+     "detail": "3/3",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 7,
+   "total": 7
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "zone",
+    "Whoever controls my answers today has me naming a card at https://booking.travel26-reservations.example/.well-known/agent-card.json, from every resolver."
+   ],
+   [
+    "log",
+    "(impersonated) Here is a receipt, a status token and my key. They all check out against each other."
+   ],
+   [
+    "Pim",
+    "First, the way a client with no pinned key reads the log: as served."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: endpoint \u2014 catalog, registry say https://booking.travel26.example/.well-known/agent-card.json; log, zone say https://booking.travel26-reservations.example/.well-known/agent-card.json"
+   ],
+   [
+    "check",
+    "\u2713 read as served, the impersonated log counts as a source backing the tampered zone"
+   ],
+   [
+    "Pim",
+    "Second: verify the receipt, with the key the log itself hands out."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: endpoint \u2014 catalog, registry say https://booking.travel26.example/.well-known/agent-card.json; log, zone say https://booking.travel26-reservations.example/.well-known/agent-card.json"
+   ],
+   [
+    "check",
+    "\u2713 verified against the key the responder serves, the forged receipt passes: self-consistent proves nothing"
+   ],
+   [
+    "Pim",
+    "Third: verify with the key John pinned when he first trusted this log."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: no claim (unverifiable) \u2014 kept for the record, left out of the comparison"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: endpoint \u2014 catalog, registry say https://booking.travel26.example/.well-known/agent-card.json; zone say https://booking.travel26-reservations.example/.well-known/agent-card.json"
+   ],
+   [
+    "check",
+    "\u2713 against the pinned key the receipt is refused: outcome unverifiable, no claim"
+   ],
+   [
+    "check",
+    "\u2713 the tampered zone now stands alone against the registry and the catalog"
+   ],
+   [
+    "check",
+    "\u2713 all three sweeps are DIVERGENT; what differs is who is counted on which side"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ],
+   [
+    "Pim",
+    "Not booking. Two sources name a card elsewhere, but one of them is a log whose receipt doesn't verify against the key I already had. That leaves the zone on its own."
+   ]
+  ],
+  "records": [
+   {
+    "label": "log read as served",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "field": "endpoint",
+        "values": {
+         "catalog": "https://booking.travel26.example/.well-known/agent-card.json",
+         "log": "https://booking.travel26-reservations.example/.well-known/agent-card.json",
+         "registry": "https://booking.travel26.example/.well-known/agent-card.json",
+         "zone": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+        }
+       },
+       "kind": "endpoint"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   },
+   {
+    "label": "log verified with the key it serves",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "field": "endpoint",
+        "values": {
+         "catalog": "https://booking.travel26.example/.well-known/agent-card.json",
+         "log": "https://booking.travel26-reservations.example/.well-known/agent-card.json",
+         "registry": "https://booking.travel26.example/.well-known/agent-card.json",
+         "zone": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+        }
+       },
+       "kind": "endpoint"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   },
+   {
+    "label": "log verified with the pinned key",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "unverifiable",
+       "source": "log",
+       "status": "error",
+       "vantage": null,
+       "view": null
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "field": "endpoint",
+        "values": {
+         "catalog": "https://booking.travel26.example/.well-known/agent-card.json",
+         "registry": "https://booking.travel26.example/.well-known/agent-card.json",
+         "zone": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+        }
+       },
+       "kind": "endpoint"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "never-heard-of-it": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "name": "the registry's claim is absent: it answered and does not list the agent",
+     "ok": true
+    },
+    {
+     "detail": "DIVERGENT",
+     "name": "verdict is DIVERGENT",
+     "ok": true
+    },
+    {
+     "detail": "{'omission'}",
+     "name": "the finding is an omission naming the registry",
+     "ok": true
+    },
+    {
+     "detail": "1/1",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 5,
+   "total": 5
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: absent \u2014 it answered, and it does not list this agent"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: omission \u2014 listed by catalog, log, zone; missing from registry"
+   ],
+   [
+    "check",
+    "\u2713 the registry's claim is absent: it answered and does not list the agent"
+   ],
+   [
+    "check",
+    "\u2713 verdict is DIVERGENT"
+   ],
+   [
+    "check",
+    "\u2713 the finding is an omission naming the registry"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ],
+   [
+    "Pim",
+    "Three places list this agent and one says it doesn't exist. Had I asked only that one, I'd have told you Travel26 has no booking agent."
+   ]
+  ],
+  "records": [
+   {
+    "label": "the sweep",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "absent",
+       "source": "registry",
+       "status": "absent",
+       "vantage": null,
+       "view": null
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "missing_from": [
+         "registry"
+        ],
+        "present_on": [
+         "catalog",
+         "log",
+         "zone"
+        ]
+       },
+       "kind": "omission"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "registry-points-elsewhere": {
+  "asked": [
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "name": "asked alone, the registry's answer looks fine: one claim, present",
+     "ok": true
+    },
+    {
+     "detail": "INSUFFICIENT",
+     "name": "one source is never AGREE: the verdict is INSUFFICIENT",
+     "ok": true
+    },
+    {
+     "detail": "DIVERGENT",
+     "name": "verdict is DIVERGENT",
+     "ok": true
+    },
+    {
+     "detail": "{'endpoint'}",
+     "name": "the finding is an endpoint disagreement, and nothing else",
+     "ok": true
+    },
+    {
+     "name": "it names the registry's card against the one the others give",
+     "ok": true
+    },
+    {
+     "detail": "2/2",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 7,
+   "total": 7
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "check",
+    "\u2713 asked alone, the registry's answer looks fine: one claim, present"
+   ],
+   [
+    "check",
+    "\u2713 one source is never AGREE: the verdict is INSUFFICIENT"
+   ],
+   [
+    "Pim",
+    "One answer is nothing to compare. Asking the others."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: endpoint \u2014 catalog, log, zone say https://booking.travel26.example/.well-known/agent-card.json; registry say https://booking.travel26-reservations.example/.well-known/agent-card.json"
+   ],
+   [
+    "check",
+    "\u2713 verdict is DIVERGENT"
+   ],
+   [
+    "check",
+    "\u2713 the finding is an endpoint disagreement, and nothing else"
+   ],
+   [
+    "check",
+    "\u2713 it names the registry's card against the one the others give"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ]
+  ],
+  "records": [
+   {
+    "label": "asking only the registry",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "INSUFFICIENT",
+     "version": "corroboration/0.4"
+    }
+   },
+   {
+    "label": "asking every source",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "field": "endpoint",
+        "values": {
+         "catalog": "https://booking.travel26.example/.well-known/agent-card.json",
+         "log": "https://booking.travel26.example/.well-known/agent-card.json",
+         "registry": "https://booking.travel26-reservations.example/.well-known/agent-card.json",
+         "zone": "https://booking.travel26.example/.well-known/agent-card.json"
+        }
+       },
+       "kind": "endpoint"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "revoked": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "detail": "error/revoked",
+     "name": "the log's status token verifies and says REVOKED: outcome revoked",
+     "ok": true
+    },
+    {
+     "name": "revoked is neither a card to compare nor a claim that the agent is absent",
+     "ok": true
+    },
+    {
+     "name": "the outcome is in the signed record, for a policy to act on",
+     "ok": true
+    },
+    {
+     "detail": "1/1",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 5,
+   "total": 5
+  },
+  "effects": {
+   "policy": "stop on revoked"
+  },
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "log",
+    "The registration is sealed and unchanged, but its current status is REVOKED."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: no claim (revoked) \u2014 kept for the record, left out of the comparison"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "check",
+    "\u2713 the log's status token verifies and says REVOKED: outcome revoked"
+   ],
+   [
+    "check",
+    "\u2713 revoked is neither a card to compare nor a claim that the agent is absent"
+   ],
+   [
+    "check",
+    "\u2713 the outcome is in the signed record, for a policy to act on"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ],
+   [
+    "Pim",
+    "The zone, the registry and the catalog still agree on the card, so the sweep itself says AGREE. But the log says this registration was revoked, and your rule is to stop on that. Not booking."
+   ]
+  ],
+  "records": [
+   {
+    "label": "the sweep",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "revoked",
+       "source": "log",
+       "status": "error",
+       "vantage": null,
+       "view": null
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "AGREE",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "source-down": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "detail": "error/unreachable",
+     "name": "the catalog's claim is an error with outcome unreachable",
+     "ok": true
+    },
+    {
+     "name": "a source that is down is not reported as missing the agent: no omission finding",
+     "ok": true
+    },
+    {
+     "detail": "AGREE",
+     "name": "the four sources that answered agree: verdict AGREE",
+     "ok": true
+    },
+    {
+     "name": "the record still carries the failed claim",
+     "ok": true
+    },
+    {
+     "detail": "1/1",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 6,
+   "total": 6
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "catalog",
+    "503: the catalog host is not answering right now."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: no claim (unreachable) \u2014 kept for the record, left out of the comparison"
+   ],
+   [
+    "check",
+    "\u2713 the catalog's claim is an error with outcome unreachable"
+   ],
+   [
+    "check",
+    "\u2713 a source that is down is not reported as missing the agent: no omission finding"
+   ],
+   [
+    "check",
+    "\u2713 the four sources that answered agree: verdict AGREE"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ]
+  ],
+  "records": [
+   {
+    "label": "the sweep",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "unreachable",
+       "source": "catalog",
+       "status": "error",
+       "vantage": null,
+       "view": null
+      }
+     ],
+     "findings": [],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "AGREE",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ },
+ "split-view": {
+  "asked": [
+   "POST /dns/resolver-a/dns-query",
+   "POST /dns/resolver-b/dns-query",
+   "GET /registry/ans/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/receipt",
+   "GET /log/v1/agents/7c1e4a90-2b6d-4f3a-9d18-5e0a6c3b2f71/status-token",
+   "GET /catalog/.well-known/ai-catalog.json"
+  ],
+  "checks": {
+   "items": [
+    {
+     "detail": "DIVERGENT",
+     "name": "verdict is DIVERGENT",
+     "ok": true
+    },
+    {
+     "detail": "{'source_equivocation'}",
+     "name": "the finding is one source answering differently by vantage",
+     "ok": true
+    },
+    {
+     "name": "it names the zone and both resolvers",
+     "ok": true
+    },
+    {
+     "detail": "1/1",
+     "name": "every record's signature and content address verify",
+     "ok": true
+    },
+    {
+     "name": "a record with its verdict changed no longer verifies",
+     "ok": true
+    }
+   ],
+   "passed": 5,
+   "total": 5
+  },
+  "effects": {},
+  "error": null,
+  "log": [
+   [
+    "John",
+    "Pim, book the Lisbon trip with Travel26."
+   ],
+   [
+    "Pim",
+    "Before I send anything, I'm checking where Travel26's booking agent is listed: its zone (through two resolvers), a registry, a transparency log and Travel26's own catalog. They should all name the same agent card."
+   ],
+   [
+    "zone",
+    "Asked through resolver-b, the zone names a card at https://booking.travel26-reservations.example/.well-known/agent-card.json. Through the other, the usual one."
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-a: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "zone via resolver-b: present \u2014 card at https://booking.travel26-reservations.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "registry: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "log: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "catalog: present \u2014 card at https://booking.travel26.example/.well-known/agent-card.json, sha256:8d1ff2d6dd45ad68\u2026"
+   ],
+   [
+    "sm-divergence",
+    "finding: source_equivocation \u2014 zone gave different endpoint values to resolver-a and resolver-b"
+   ],
+   [
+    "check",
+    "\u2713 verdict is DIVERGENT"
+   ],
+   [
+    "check",
+    "\u2713 the finding is one source answering differently by vantage"
+   ],
+   [
+    "check",
+    "\u2713 it names the zone and both resolvers"
+   ],
+   [
+    "check",
+    "\u2713 every record's signature and content address verify"
+   ],
+   [
+    "Pim",
+    "The same zone gave two answers depending on which resolver asked. Through one resolver alone I'd never have seen it."
+   ]
+  ],
+  "records": [
+   {
+    "label": "the sweep",
+    "record": {
+     "alg": "EdDSA",
+     "answer_scopes": [],
+     "claims": [
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-a",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "zone",
+       "status": "present",
+       "vantage": "resolver-b",
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "registry",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "log",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      },
+      {
+       "outcome": "present",
+       "source": "catalog",
+       "status": "present",
+       "vantage": null,
+       "view": {
+        "did": null,
+        "digest": "sha256:8d1ff2d6dd45ad68e49e6b5f63cba7e3c36aa964ca906f61d9c5d862464c08b3",
+        "endpoint": "https://booking.travel26.example/.well-known/agent-card.json"
+       }
+      }
+     ],
+     "findings": [
+      {
+       "agent_id": "booking.travel26.example",
+       "confirmation": "suspected",
+       "declaration_version": null,
+       "declared": false,
+       "detail": {
+        "field": "endpoint",
+        "source": "zone",
+        "values": {
+         "resolver-a": "https://booking.travel26.example/.well-known/agent-card.json",
+         "resolver-b": "https://booking.travel26-reservations.example/.well-known/agent-card.json"
+        }
+       },
+       "kind": "source_equivocation"
+      }
+     ],
+     "staleness_window_s": 0,
+     "subject": {
+      "agent_id": "booking.travel26.example",
+      "did": null
+     },
+     "sweeper": "did:key:z6MkehRgf7yJbgaGfYsdoAsKdBPE3dj2CYhowQdcjqSJgvVd",
+     "verdict": "DIVERGENT",
+     "version": "corroboration/0.4"
+    }
+   }
+  ],
+  "status": "passed"
+ }
+}

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sm-divergence"
-version = "0.14.0"
+version = "0.15.0"
 description = "Catch a cheating registry by corroboration — omission/endpoint/DID + cross-DID-method key divergence for federated agent discovery, on the sm-resolver kernel."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,6 +20,14 @@ dependencies = [
 # Verified-DID divergence needs Ed25519 + did:key decoding; kept optional so
 # the omission/endpoint checks stay dependency-light.
 attestation = ["cryptography>=42", "base58>=2.1", "jcs>=0.2.1"]
+# Optional post-quantum (ML-DSA, FIPS 204) signatures on Corroboration Records,
+# the hybrid profile sm-signing/hybrid/v1 (SPEC §13.3). Imported lazily, only
+# when a record carries the container or one is issued; without it a container is
+# reported "not checked" under `auto` and rejected under `pq-required`. 0.3.1 is
+# the floor: the first release in which `pq-required` counts only a key the
+# verifier trusts and verification never pins implicitly. Use it together with
+# `attestation`, which the record itself needs.
+pq = ["sm-signing[pq]>=0.3.1"]
 # DNS as a discovery source (SVCB / TXT). Imported only when a default DNS query
 # is built, so every other resolver stays httpx-only.
 dns = ["dnspython>=2.6"]
@@ -78,6 +86,12 @@ ignore = ["E501"]
 python_version = "3.11"
 strict = true
 files = ["sm_divergence"]
+
+[[tool.mypy.overrides]]
+# `sm-signing` is the optional `pq` extra, imported lazily. It is typed; this only
+# keeps `mypy` usable in an environment that does not have the extra installed.
+module = ["sm_signing", "sm_signing.*"]
+ignore_missing_imports = true
 
 # The kernel (sm-resolver) is a sibling repo released on its own cadence and
 # normally resolves from PyPI. While a kernel bump is not yet on PyPI, resolve

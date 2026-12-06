@@ -66,6 +66,7 @@ from sm_resolver import (
     Status,
 )
 
+from ..algs import DEFAULT_RECEIPT_ALGS, receipt_allow_list
 from .dns_records import (
     ANS_TXT_PREFIX,
     DEFAULT_KEY_MAP,
@@ -148,7 +149,10 @@ class AnsLogResolver:
     the badge TXT row at the FQDN ``owner_for`` returns. ``protocol``,
     ``target`` and ``key_map`` are as for ``DnsSvcbResolver`` and are applied to
     the records the log attests. ``root_keys`` turns on verification: the
-    log's keys, as ``log_receipt.parse_root_keys`` accepts them. ``clock`` and
+    log's keys, as ``log_receipt.parse_root_keys`` accepts them. ``allowed_algs``
+    is the COSE algorithm allow-list for the receipt and the status token (default
+    and only supported value: ES256); a receipt naming another algorithm is
+    ``error``/``unverifiable``, like any other verification failure. ``clock`` and
     ``leeway`` govern the status token's validity window. ``badge_query`` replaces the DNS lookup of the
     badge row, and ``transport`` the HTTP path, for tests. ``vantage`` is the
     observation context; run two instances with the same ``label`` and different
@@ -165,6 +169,7 @@ class AnsLogResolver:
         target: Literal["descriptor", "service"] = "descriptor",
         key_map: SvcParamKeyMap = DEFAULT_KEY_MAP,
         root_keys: Mapping[str, Any] | str | Iterable[str] | None = None,
+        allowed_algs: Iterable[int] = DEFAULT_RECEIPT_ALGS,
         badge_path: str = BADGE_PATH,
         receipt_path: str = RECEIPT_PATH,
         status_token_path: str = STATUS_TOKEN_PATH,
@@ -194,6 +199,7 @@ class AnsLogResolver:
         self._keys: Mapping[str, Any] | None = None
         if root_keys is not None:
             self._keys = root_keys if isinstance(root_keys, Mapping) else parse_root_keys(root_keys)
+        self.allowed_algs = receipt_allow_list(allowed_algs)
         self.timeout = timeout
         self._transport = transport
         self._label = label or self.log_url
@@ -281,7 +287,7 @@ class AnsLogResolver:
         if resp is None:
             return status, None, outcome
         try:
-            receipt = verify_receipt(resp.content, keys)
+            receipt = verify_receipt(resp.content, keys, allowed_algs=self.allowed_algs)
         except ReceiptError:
             return "error", None, OUTCOME_UNVERIFIABLE
         event = json.loads(receipt.payload)["payload"]["producer"]["event"]
@@ -294,7 +300,9 @@ class AnsLogResolver:
             # The sealed event is proven but its current status is not.
             return "error", None, OUTCOME_UNVERIFIABLE if status == "absent" else outcome
         try:
-            token = verify_status_token(resp.content, keys, now=self.clock(), leeway=self.leeway)
+            token = verify_status_token(
+                resp.content, keys, now=self.clock(), leeway=self.leeway, allowed_algs=self.allowed_algs
+            )
         except ReceiptError:
             return "error", None, OUTCOME_UNVERIFIABLE
         if token.agent_id != entry:

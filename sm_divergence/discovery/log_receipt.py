@@ -19,7 +19,12 @@ Layout read here:
     status token   18([ protected, {}, payload, signature ])
         payload    { 1: agent_id, 2: status, 3: issued_at, 4: expires_at, 5: name }
 
-Signatures are ES256 in IEEE P1363 form over the ``Signature1`` structure. Keys
+Signatures are ES256 in IEEE P1363 form over the ``Signature1`` structure. The
+algorithm is checked against an allow-list (``allowed_algs``, default and only
+supported value ES256, see ``sm_divergence.algs``): a receipt or token naming
+any other algorithm is refused with a ``ReceiptError`` whose ``reason`` is
+``alg-missing``, ``alg-unknown`` or ``alg-not-allowed`` and whose message names
+the algorithm. This library does not add algorithms to the log's format. Keys
 are ECDSA P-256, published one per line as
 ``<origin>+<keyhash>+<base64(0x02 || SPKI DER)>``; the 4-byte ``kid`` is the
 first four bytes of ``SHA-256(SPKI DER)``.
@@ -43,11 +48,21 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from ..algs import (
+    COSE_ALG_NAMES,
+    COSE_ES256,
+    DEFAULT_RECEIPT_ALGS,
+    REASON_ALG_MISSING,
+    REASON_ALG_NOT_ALLOWED,
+    REASON_ALG_UNKNOWN,
+    cose_alg_label,
+    receipt_allow_list,
+)
+
 HASH_SIZE = 32
 KID_SIZE = 4
 
 _COSE_SIGN1_TAG = 18
-_ALG_ES256 = -7
 _VDS_RFC9162_SHA256 = 1
 _LABEL_ALG, _LABEL_KID, _LABEL_CWT, _LABEL_VDS, _LABEL_VDP = 1, 4, 15, 395, 396
 _CWT_ISS, _CWT_IAT = 1, 6
@@ -58,7 +73,16 @@ _P1363_SIZE = 64
 
 
 class ReceiptError(ValueError):
-    """A signed artifact that could not be verified. The message says which check failed."""
+    """A signed artifact that could not be verified. The message says which check failed.
+
+    ``reason`` is a short machine-readable code. The algorithm check sets
+    ``alg-missing``, ``alg-unknown`` or ``alg-not-allowed``; every other check
+    leaves the default, ``invalid``.
+    """
+
+    def __init__(self, message: str, reason: str = "invalid") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -241,9 +265,34 @@ class _Sign1:
     unprotected: Mapping[Any, Any]
     payload: bytes
     signature: bytes
+    alg: int = COSE_ES256
 
 
-def _parse_sign1(data: bytes) -> _Sign1:
+def _check_alg(protected: Mapping[Any, Any], allowed: frozenset[int]) -> int:
+    """The protected header's algorithm, if it is in ``allowed``. Raises
+    ``ReceiptError`` naming the algorithm otherwise. Only the protected header is
+    read: the unprotected header is not covered by the signature."""
+    expected = " or ".join(COSE_ALG_NAMES[a] for a in sorted(allowed, reverse=True))
+    if _LABEL_ALG not in protected:
+        raise ReceiptError(
+            f"COSE_Sign1 algorithm is not {expected}: the protected header names no algorithm", REASON_ALG_MISSING
+        )
+    alg = protected[_LABEL_ALG]
+    if type(alg) is not int or alg not in COSE_ALG_NAMES:
+        raise ReceiptError(
+            f"COSE_Sign1 algorithm is not {expected}: {cose_alg_label(alg)} is not a COSE signature algorithm "
+            "this verifier knows",
+            REASON_ALG_UNKNOWN,
+        )
+    if alg not in allowed:
+        raise ReceiptError(
+            f"COSE_Sign1 algorithm is not {expected}: {cose_alg_label(alg)} is not in the allow-list",
+            REASON_ALG_NOT_ALLOWED,
+        )
+    return alg
+
+
+def _parse_sign1(data: bytes, allowed: frozenset[int] = DEFAULT_RECEIPT_ALGS) -> _Sign1:
     libs = _crypto()
     try:
         obj = libs.cbor2.loads(data)
@@ -268,13 +317,14 @@ def _parse_sign1(data: bytes) -> _Sign1:
         raise ReceiptError("COSE_Sign1 protected header is not CBOR") from exc
     if not isinstance(protected, Mapping):
         raise ReceiptError("COSE_Sign1 protected header is not a map")
-    if protected.get(_LABEL_ALG) != _ALG_ES256:
-        raise ReceiptError("COSE_Sign1 algorithm is not ES256")
-    return _Sign1(protected_bytes, protected, unprotected, payload, signature)
+    alg = _check_alg(protected, allowed)
+    return _Sign1(protected_bytes, protected, unprotected, payload, signature, alg)
 
 
 def _verify_signature(sign1: _Sign1, keys: Mapping[str, Any]) -> str:
     """Verify the signature with the key the ``kid`` names; return that kid."""
+    if sign1.alg != COSE_ES256:  # pragma: no cover - the allow-list admits nothing else
+        raise ReceiptError(f"no verifier for COSE algorithm {cose_alg_label(sign1.alg)}", REASON_ALG_NOT_ALLOWED)
     libs = _crypto()
     kid = sign1.protected.get(_LABEL_KID)
     if not isinstance(kid, bytes) or len(kid) != KID_SIZE:
@@ -304,16 +354,25 @@ def _uint(value: Any, what: str) -> int:
     return value
 
 
-def verify_receipt(data: bytes, keys: Mapping[str, Any] | str | Iterable[str]) -> VerifiedReceipt:
+def verify_receipt(
+    data: bytes,
+    keys: Mapping[str, Any] | str | Iterable[str],
+    *,
+    allowed_algs: Iterable[int] = DEFAULT_RECEIPT_ALGS,
+) -> VerifiedReceipt:
     """Verify a receipt; return its attached payload and proof position.
 
     Checks, in order: the structure and algorithm; that the attached payload
     hashes to a leaf which the inclusion proof walks to the stated root; and the
     signature, with the trusted key the ``kid`` names. ``keys`` is the mapping
-    ``parse_root_keys`` returns, or anything it accepts. Raises ``ReceiptError``.
+    ``parse_root_keys`` returns, or anything it accepts. ``allowed_algs`` is the
+    COSE algorithm allow-list (default and only supported value: ES256, ``-7``);
+    an allow-list naming anything else raises ``ValueError``. Raises
+    ``ReceiptError`` for a receipt that does not verify.
     """
+    allowed = receipt_allow_list(allowed_algs)
     trusted = _as_keys(keys)
-    sign1 = _parse_sign1(data)
+    sign1 = _parse_sign1(data, allowed)
     if sign1.protected.get(_LABEL_VDS) != _VDS_RFC9162_SHA256:
         raise ReceiptError("receipt does not use the RFC 9162 SHA-256 tree")
     proof = sign1.unprotected.get(_LABEL_VDP)
@@ -352,16 +411,19 @@ def verify_status_token(
     *,
     now: float | None = None,
     leeway: float = 60.0,
+    allowed_algs: Iterable[int] = DEFAULT_RECEIPT_ALGS,
 ) -> VerifiedStatusToken:
     """Verify a status token; return what it states.
 
     Checks the structure, algorithm and signature, then that the token is
     current: not issued in the future and not expired, each within ``leeway``
-    seconds. ``now`` defaults to the system clock. Raises ``ReceiptError``.
+    seconds. ``now`` defaults to the system clock. ``allowed_algs`` is as for
+    :func:`verify_receipt`. Raises ``ReceiptError``.
     """
+    allowed = receipt_allow_list(allowed_algs)
     libs = _crypto()
     trusted = _as_keys(keys)
-    sign1 = _parse_sign1(data)
+    sign1 = _parse_sign1(data, allowed)
     kid = _verify_signature(sign1, trusted)
     try:
         claims = libs.cbor2.loads(sign1.payload)

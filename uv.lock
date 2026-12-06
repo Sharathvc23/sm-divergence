@@ -596,7 +596,7 @@ wheels = [
 
 [[package]]
 name = "sm-divergence"
-version = "0.14.0"
+version = "0.15.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -632,6 +632,9 @@ dev = [
 ]
 dns = [
     { name = "dnspython" },
+]
+pq = [
+    { name = "sm-signing", extra = ["pq"] },
 ]
 site = [
     { name = "base58" },
@@ -670,11 +673,12 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
     { name = "sm-resolver", specifier = ">=0.7" },
+    { name = "sm-signing", extras = ["pq"], marker = "extra == 'pq'", specifier = ">=0.3.1" },
     { name = "starlette", marker = "extra == 'dev'", specifier = ">=0.40" },
     { name = "starlette", marker = "extra == 'site'", specifier = ">=0.40" },
     { name = "uvicorn", marker = "extra == 'site'", specifier = ">=0.30" },
 ]
-provides-extras = ["attestation", "dns", "cose", "ans", "site", "dev"]
+provides-extras = ["attestation", "pq", "dns", "cose", "ans", "site", "dev"]
 
 [[package]]
 name = "sm-resolver"
@@ -683,6 +687,20 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/86/7c/a0bbdb4d32d27d0b768238e73cef7acb15ce9a7beb89adcdd77d6e52c9bd/sm_resolver-0.7.0.tar.gz", hash = "sha256:7ac3d447e52a3b930ed308c9fd115384e6e841642a72473bbe0b04c0cb51cf91", size = 65604, upload-time = "2026-10-30T08:54:53.115Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d5/4f/8ec06e1914b47119f1865757ad215cfab9d9892fbb9d85affece30ec7bdb/sm_resolver-0.7.0-py3-none-any.whl", hash = "sha256:7f7ad5d1de7b3dca13683779bdde57af236fa5084a63beb77b6d12537ed4680a", size = 19694, upload-time = "2026-10-30T08:54:51.802Z" },
+]
+
+[[package]]
+name = "sm-signing"
+version = "0.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/5f/a40fea3f7769135e977e436a51ba031a8dd62c84641d94f50f4e56a6a08d/sm_signing-0.3.1.tar.gz", hash = "sha256:2743adfae343c7bcbb649ecd9f6bf7cf46822baa1984182532120ae3365241bd", size = 137983, upload-time = "2026-12-06T07:38:01.84Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/76/17/0ce7164a666318a1d53a1533ed3b3f2c82f79cddb9738143992e49f83389/sm_signing-0.3.1-py3-none-any.whl", hash = "sha256:df196c4cdd68f2b04667770cdf77bfa00398a15cf239f420d9ce484b5049b1b3", size = 35220, upload-time = "2026-12-06T07:38:00.796Z" },
+]
+
+[package.optional-dependencies]
+pq = [
+    { name = "cryptography" },
 ]
 
 [[package]]
