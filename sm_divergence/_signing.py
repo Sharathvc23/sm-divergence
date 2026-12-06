@@ -32,10 +32,12 @@ _ED25519_MULTICODEC = b"\xed\x01"
 
 # Bounds applied to text taken from an object BEFORE it is decoded. Base58
 # decoding is quadratic in the input length, so an unbounded identifier is a
-# cheap way to make a verifier spin. Neither bound changes an outcome: no string
-# longer than MAX_DID_KEY_CHARS decodes to a 34-byte Ed25519 key (extra length
-# can only be leading zero bytes), and no string longer than MAX_SIGNATURE_CHARS
-# is the base64 of a 64-byte signature this library ever wrote. The did:key bound
+# cheap way to make a verifier spin. No string longer than MAX_DID_KEY_CHARS
+# decodes to a 34-byte Ed25519 key (extra length can only be leading zero bytes),
+# so that bound refuses nothing an earlier release accepted. The signature bound
+# does: base64 decoding here ignores characters outside the alphabet, so earlier
+# releases accepted a valid 88-character signature padded with any number of
+# them. No conforming signer emits that, and it is refused now (SPEC §13.2). The did:key bound
 # is wide enough for every key type the did:key method registers, including the
 # ML-DSA ones, so a key of another type is still recognised and named.
 MAX_DID_KEY_CHARS = len("did:key:") + 4096

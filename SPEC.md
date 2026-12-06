@@ -638,7 +638,7 @@ defines and signs itself; **(b)** formats it only verifies, defined elsewhere;
 For (b) the algorithm is the format's choice. This library MUST NOT add an
 algorithm to such a format, post-quantum or otherwise. Each verifier's single
 algorithm is an explicit allow-list (`sm_divergence.algs`) whose default is
-exactly what earlier releases accepted:
+the one algorithm earlier releases accepted:
 
 - **COSE** (rows 6 and 7). `allowed_algs` holds COSE algorithm identifiers
   (IANA COSE Algorithms registry: `-7` ES256, `-8` EdDSA, RFC 9053; `-48`,
@@ -661,8 +661,26 @@ exactly what earlier releases accepted:
 
 Identifiers are bounded before they are decoded: a `did:key` longer than
 `MAX_DID_KEY_CHARS` (4,104) and a signature longer than `MAX_SIGNATURE_CHARS`
-(8,192) are refused undecoded. No input a released version accepted exceeds
-either bound.
+(8,192) are refused undecoded.
+
+**What this release refuses that earlier releases accepted.** Exactly two kinds
+of input, both non-canonical encodings that no conforming signer emits:
+
+1. An Ed25519 signature (a Corroboration Record's `signature`, or the `sig` of
+   the signed record behind the verified-DID adapter) longer than
+   `MAX_SIGNATURE_CHARS`. Earlier releases decoded base64 without validation,
+   which ignores characters outside the alphabet, so a valid 88-character
+   signature padded with any number of such characters verified.
+2. A COSE receipt or status token whose protected `alg` is a floating-point
+   number equal to `-7` (for example `-7.0`). It is now refused as
+   `alg-unknown`, and `AnsLogResolver` reports it `error`/`unverifiable` where
+   earlier releases reported `present`. A COSE algorithm identifier is an
+   integer.
+
+Every other input gets the verdict it got before. Inputs that made earlier
+releases raise (a record too deeply nested to canonicalize, a list or object as
+a record's `version`, a signed record containing NaN or a non-string member
+name) are now rejected without raising.
 
 ### 13.3 Post-quantum signatures on the Corroboration Record
 
@@ -686,6 +704,11 @@ multicodec (`0x1210`/`0x1211`/`0x1212`) and the raw public key; without it a
 verifier needs a key resolver or a pin. The record's `version` stays
 `corroboration/0.4`: a record carrying the member is a valid record under §9 for
 a verifier that has never heard of it, and every earlier release verifies it.
+
+The member name is shared on purpose with every other implementation of the
+profile in this suite, so that the same code finds and verifies the container
+in any of their objects; that is why it does not follow the `ai.stellarminds.*`
+names this specification uses elsewhere.
 
 **Signing order.**
 
@@ -716,7 +739,8 @@ checked last, under the verifier's `pq_policy`:
   available) MUST verify; a wrong signature, a `kid` that does not match the
   key, a malformed container or an unknown `alg` rejects. An entry that cannot be
   checked leaves the record accepted on its Ed25519 signature, reported
-  `not-checked`.
+  `not-checked`. A key the verifier does not know is such an entry (see
+  "Whose key" below).
 - `pq-required` — a container MUST be present and at least one entry MUST
   verify under a key the verifier trusts: one its key resolver returned, or one
   pinned for the sweeper. A key that only the record's own `pub` vouches for
@@ -731,9 +755,23 @@ from (`resolver`, `pinned` or `inline`).
 
 **Whose key.** The key resolver is called as `resolver(issuer, alg, kid)` where
 `issuer` is the record's `sweeper`, the Ed25519 `did:key` whose signature has
-just verified. A key is trusted only for the sweeper it was registered for: a
-key held for sweeper A never verifies a record whose sweeper is B, under `auto`
-or `pq-required`.
+just verified. It returns the raw key it trusts for that sweeper and `kid`, or
+`None`. A key is trusted only for the sweeper it was registered for. A resolver
+SHOULD be indexed by sweeper and `kid`: a sweeper may sign with several keys (two
+entries during a key rotation), and a resolver that answers with one key per
+sweeper fails every other entry (`kid-mismatch`), which rejects the record.
+
+**An unknown key is not an inline key.** When the verifier supplied a resolver
+and it returns `None` for this sweeper's `kid`, the entry's own `pub` does not
+stand in for the missing key. A signature that verifies only under that `pub` is
+`not-checked` / `key-untrusted`: under `auto` the record is accepted on its
+Ed25519 signature alone, exactly as if it carried no container, and is never
+reported `verified`; under `pq-required` it is rejected. The verifier may opt in
+with `pq_trust_inline_pub`. Without that opt-in, a key held for sweeper A never
+verifies a record whose sweeper is B, and a key an Ed25519 forger put in `pub` is
+never reported verified. Without a resolver, `auto` checks the signature under `pub` and reports
+the key source `inline`; `pq-required` never counts such a key unless
+`pq_trust_inline_pub` is set.
 
 **Key binding.** The sweeper's Ed25519 `did:key` stays its name. The ML-DSA key
 is bound to it by the record itself (the Ed25519 signature covers `kid` and
@@ -742,6 +780,13 @@ pins the key per sweeper. A pin for a sweeper makes `auto` as strict as
 `pq-required` for that sweeper. Verification never writes a pin unless asked
 (`pq_pin_new`), and then only for a record that passed every check: the
 container is the last check, so a record rejected anywhere leaves no pin.
+**Never pin an inline-only key.** A pin is written only when every entry
+verified under a key the verifier vouches for (its resolver, or the existing
+pin). A key that only the record's own `pub` vouches for is pinned only when the
+verifier also passes `pq_trust_inline_pub`. That is trust on first use: whoever
+first presents a record for an unpinned sweeper decides its pin, so an attacker
+holding the sweeper's Ed25519 key could pin an ML-DSA key of their own and lock
+the real sweeper out. Without that opt-in such a pin is never written.
 
 **Limitation.** Once Ed25519 can be broken, a binding between a sweeper and its
 ML-DSA key is only as good as the record of it made before that point. Pin (or

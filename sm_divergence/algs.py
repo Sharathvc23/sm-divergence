@@ -53,7 +53,9 @@ COSE_ALG_NAMES: Final[dict[int, str]] = {
 #: someone else's format.
 RECEIPT_SUPPORTED_ALGS: Final[frozenset[int]] = frozenset({COSE_ES256})
 
-#: The default allow-list: exactly what every earlier release accepted.
+#: The default allow-list: the one algorithm every earlier release accepted.
+#: The identifier must be a CBOR integer; earlier releases also accepted the
+#: float ``-7.0``, which no conforming signer emits (SPEC §13.2).
 DEFAULT_RECEIPT_ALGS: Final[frozenset[int]] = frozenset({COSE_ES256})
 
 # --- JOSE names (did:key-signed records) --------------------------------------
@@ -64,7 +66,7 @@ JOSE_EDDSA: Final = "EdDSA"
 #: under the key the record's ``did:key`` encodes, as the convention defines.
 SIGNED_RECORD_SUPPORTED_ALGS: Final[frozenset[str]] = frozenset({JOSE_EDDSA})
 
-#: The default allow-list: exactly what every earlier release accepted.
+#: The default allow-list: the one algorithm every earlier release accepted.
 DEFAULT_SIGNED_RECORD_ALGS: Final[frozenset[str]] = frozenset({JOSE_EDDSA})
 
 # --- reasons ------------------------------------------------------------------

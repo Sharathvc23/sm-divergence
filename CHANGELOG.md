@@ -6,11 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.15.0] — unreleased
+## [0.15.0] — 2026-12-06
 
-Signature-algorithm agility. Nothing that verified before stops verifying, every
-default is unchanged, and the base install stays crypto-free. SPEC §13 has the
-inventory of every place a signature is verified.
+Signature-algorithm agility. Every default is unchanged, the base install stays
+crypto-free, and nothing a conforming signer produced stops verifying: the only
+inputs earlier releases accepted that this one refuses are two non-canonical
+encodings, listed under Changed. SPEC §13 has the inventory of every place a
+signature is verified.
 
 ### Added
 
@@ -34,8 +36,15 @@ inventory of every place a signature is verified.
   `pq_policy` (`classical` / `auto` / `pq-required`), `pq_key_resolver`,
   `pq_binding_store`, `pq_trust_inline_pub` and `pq_pin_new`. The resolver is
   issuer-aware, `resolver(issuer, alg, kid)`, and is only ever asked about the
-  record's own `sweeper`: a key trusted for one sweeper never verifies another's
-  record. A pin is written only for a record that passed every check.
+  record's own `sweeper`. When it returns `None` for that sweeper's `kid`, a
+  signature that verifies only under the record's own `pub` is `not-checked` /
+  `key-untrusted`: accepted on Ed25519 alone under `auto`, rejected under
+  `pq-required`, never reported `verified`, unless the verifier passes
+  `pq_trust_inline_pub=True`. So a key trusted for one sweeper is never reported
+  as verifying another's record. A pin is written only for a record that passed
+  every check, and only for a key the resolver returned or that is already
+  pinned; a key only the record's own `pub` vouches for is pinned only with
+  `pq_trust_inline_pub=True` (trust on first use).
 - `pq_signing_input`, `pq_available`, `PQUnavailableError`, `PQ_EXTENSION_KEY`,
   `PQ_PROFILE`, `PQ_POLICIES`, `DEFAULT_PQ_POLICY`, `PQKeyResolver`.
 - New `pq` extra: `sm-signing[pq]>=0.3.1`, imported lazily. Without it a
@@ -66,13 +75,27 @@ inventory of every place a signature is verified.
 
 - Identifiers are bounded before they are decoded: a `did:key` longer than
   `MAX_DID_KEY_CHARS` and a signature longer than `MAX_SIGNATURE_CHARS` are
-  refused without decoding. Neither bound changes an outcome for any input a
-  released version accepted.
+  refused without decoding.
+- Two inputs that earlier releases accepted are now refused (SPEC §13.2). Both
+  are non-canonical encodings no conforming signer emits:
+  - an Ed25519 signature (a Corroboration Record's `signature`, or the `sig` of
+    the signed record behind the verified-DID adapter) padded past
+    `MAX_SIGNATURE_CHARS` with characters base64 decoding ignores;
+  - a COSE receipt or status token whose protected `alg` is the float `-7.0`
+    instead of the integer `-7`, now refused as `alg-unknown`;
+    `AnsLogResolver` reports it `error`/`unverifiable` where it reported
+    `present`.
 - `verified_did` and `verify_corroboration_record` return a rejection instead of
   raising for a record that cannot be canonicalized (for example one nested too
   deeply).
 - The ES256 check of receipts and status tokens now says which algorithm it
   found; the message still begins "COSE_Sign1 algorithm is not ES256".
+
+### Fixed
+
+- `verify_corroboration_record` raised `TypeError` for a record whose `version`
+  was a JSON array or object, under every policy (earlier releases did the
+  same). Such a record is now rejected at the `version` stage.
 
 ### Not changed
 
@@ -82,8 +105,7 @@ inventory of every place a signature is verified.
 - The self-description, operator description and Answer Scope bundles carry no
   post-quantum signature in this release (SPEC §13.3).
 - The Ed25519 / `did:key` helpers in `_signing` stay where they are. Moving them
-  onto `sm-signing` would not be a pure refactor: its parser and Ed25519
-  verifier are stricter (small-order keys are refused), and it would raise the
+  onto the `pq` extra's dependency would change behaviour and raise the
   `cryptography` floor of the `attestation` extra.
 - The demo issues and verifies exactly as before.
 

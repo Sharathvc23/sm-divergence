@@ -24,7 +24,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 from sm_resolver import OUTCOME_UNVERIFIABLE
-from test_log_receipt import KEYS, NOW, outcome_of, receipt, status_token, verified
+from test_log_receipt import KEY, KEYS, NOW, outcome_of, receipt, sign, status_token, verified
 
 from sm_divergence import _signing
 from sm_divergence.algs import (
@@ -46,7 +46,7 @@ from sm_divergence.discovery import (
 # --- COSE: log receipts and status tokens -------------------------------------
 
 
-def test_the_default_is_exactly_what_was_accepted_before() -> None:
+def test_the_default_is_es256_as_before() -> None:
     assert DEFAULT_RECEIPT_ALGS == RECEIPT_SUPPORTED_ALGS == frozenset({-7})
     assert verify_receipt(receipt(), KEYS).payload
     assert verify_receipt(receipt(), KEYS, allowed_algs=[-7]).payload
@@ -210,3 +210,51 @@ def test_the_bounds_do_not_change_what_an_ed25519_did_key_decodes_to() -> None:
     did = _signing.did_key_from_pubkey(_signing.public_from_private(key))
     assert _signing.pubkey_from_did_key(did) == _signing.public_from_private(key)
     assert _signing.alg_from_did_key(did) == _signing.did_key_alg_name(did) == "EdDSA"
+
+
+# --- what this release refuses that earlier releases accepted -----------------
+#
+# Exactly two kinds of input, both non-canonical encodings no conforming signer
+# emits (SPEC §13.2). Each is pinned here so that the list in the SPEC and the
+# CHANGELOG stays the list the code implements.
+
+
+def test_a_cose_algorithm_written_as_the_float_minus_7_is_refused() -> None:
+    import cbor2
+
+    with pytest.raises(ReceiptError) as info:
+        verify_receipt(receipt(protected={1: -7.0}), KEYS)
+    assert info.value.reason == "alg-unknown"
+
+    token = list(cbor2.loads(status_token()).value)
+    protected = cbor2.loads(token[0])
+    protected[1] = -7.0
+    token[0] = cbor2.dumps(protected)
+    token[3] = sign(KEY, token[0], token[2])  # validly signed: only the algorithm decides
+    with pytest.raises(ReceiptError) as info:
+        verify_status_token(cbor2.dumps(cbor2.CBORTag(18, token)), KEYS, now=NOW)
+    assert info.value.reason == "alg-unknown"
+
+
+def test_an_ed25519_signature_padded_past_the_bound_is_refused() -> None:
+    from sm_resolver import Claim, SweepResult
+
+    from sm_divergence import build_corroboration_record, verify_corroboration_record
+    from sm_divergence.discovery.views import RecordView
+
+    key = _ed()
+    # Base64 decoding ignores characters outside its alphabet, so a valid
+    # signature with such characters in front decodes to the same 64 bytes.
+    pad = "!" * _signing.MAX_SIGNATURE_CHARS
+
+    attestation = _attestation(key)
+    assert verify_signed_record(attestation).ok
+    padded = {**attestation, "sig": pad + str(attestation["sig"])}
+    assert verify_signed_record(padded).reason == "bad-signature"
+
+    result = SweepResult(
+        "x", "AGREE", 1_751_600_000.0, 60.0, [Claim("r", None, "present", RecordView(), 1.0, "present")], []
+    )
+    record = build_corroboration_record(result, sweeper_private_key=key)
+    assert verify_corroboration_record(record)
+    assert not verify_corroboration_record({**record, "signature": pad + record["signature"]})
