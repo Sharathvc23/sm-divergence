@@ -324,7 +324,10 @@ def check_corroboration_record(
     _pq.check_args(pq_policy, pq_key_resolver, pq_binding_store, pq_trust_inline_pub, pq_pin_new)
     if not isinstance(record, dict):
         return _rejected("structure", "a record must be a JSON object", record)
-    if record.get("version") not in ACCEPTED_RECORD_VERSIONS:
+    # Type first: the accepted versions are a frozenset, and testing whether an
+    # unhashable value (a JSON array or object) is in a set raises TypeError.
+    version = record.get("version")
+    if not isinstance(version, str) or version not in ACCEPTED_RECORD_VERSIONS:
         return _rejected("version", "record version is not one this build accepts", record)
     signature = record.get("signature")
     record_id = record.get("record_id")
@@ -363,7 +366,7 @@ def check_corroboration_record(
         return _rejected("alg", "the sweeper's key type names no algorithm", record)
     alg = record.get("alg")
     if alg is None:
-        if record.get("version") not in _PRE_ALG_VERSIONS:
+        if version not in _PRE_ALG_VERSIONS:
             return _rejected("alg", "alg is required from corroboration/0.3", record)
     elif alg != expected:
         return _rejected("alg", f"alg does not agree with the sweeper's key type ({expected})", record)
