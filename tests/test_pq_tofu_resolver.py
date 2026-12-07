@@ -206,3 +206,97 @@ def test_the_helper_rejects_a_malformed_map(trusted: Any, error: type[Exception]
 def test_the_helper_bounds_the_keys_per_sweeper() -> None:
     with pytest.raises(ValueError, match="more than"):
         pq_issuer_key_resolver({did_of(ed_key()): [pub_of(pq_signer())] * 17})
+
+
+# --- the low-level check carries the same guard ---------------------------------------
+
+
+def _low_level_args(record: dict[str, Any]) -> tuple[Any, Any]:
+    """The container and ``canonical_for`` the verifier hands to ``pq.check``."""
+    from sm_divergence import pq as low
+    from sm_divergence.record import _pq_canonical_for
+
+    present, container = low.find_container(record)
+    assert present
+    return container, _pq_canonical_for(record)
+
+
+@pytest.mark.parametrize("switch", [True, 1, "yes"])
+@pytest.mark.parametrize("policy", ("classical", *POLICIES))
+def test_the_low_level_check_refuses_an_unmarked_resolver(policy: str, switch: Any) -> None:
+    """``pq.check`` called directly with the attacker's valid container (its own ML-DSA
+    key inline), a bare resolver and any truthy switch raises before anything is
+    examined, and pins nothing."""
+    from sm_divergence import pq as low
+
+    key, genuine, attacker = ed_key(), pq_signer(), pq_signer()
+    container, canonical_for = _low_level_args(record_of(key, attacker))
+    pins = store()
+
+    def bare(issuer: str, alg: str, kid: str) -> bytes | None:
+        return None
+
+    for resolver in (bare, resolver_by_kid((did_of(key), genuine))):
+        with pytest.raises(ValueError, match=PQ_ISSUER_AWARE_MARKER):
+            low.check(
+                True,
+                container,
+                canonical_for,
+                policy=policy,
+                resolver=resolver,
+                binding_store=pins,
+                subject=did_of(key),
+                trust_inline_pub=switch,
+                pin_new=True,
+            )
+    assert pins.get(did_of(key)) is None
+
+
+def test_the_low_level_check_with_the_helper_never_trusts_the_attackers_key() -> None:
+    from sm_divergence import pq as low
+
+    key, genuine, attacker = ed_key(), pq_signer(), pq_signer()
+    container, canonical_for = _low_level_args(record_of(key, attacker))
+    checked = low.check(
+        True,
+        container,
+        canonical_for,
+        policy="pq-required",
+        resolver=pq_issuer_key_resolver({did_of(key): [pub_of(genuine)]}),
+        binding_store=None,
+        subject=did_of(key),
+        trust_inline_pub=True,
+    )
+    assert not checked.accepted
+
+
+def test_the_low_level_check_without_a_resolver_is_still_trust_on_first_use() -> None:
+    from sm_divergence import pq as low
+
+    key, genuine = ed_key(), pq_signer()
+    container, canonical_for = _low_level_args(record_of(key, genuine))
+    checked = low.check(
+        True,
+        container,
+        canonical_for,
+        policy="pq-required",
+        resolver=None,
+        binding_store=None,
+        subject=did_of(key),
+        trust_inline_pub=True,
+    )
+    assert checked.accepted
+
+
+def test_is_issuer_aware_is_exported_and_fails_closed() -> None:
+    from sm_divergence import is_issuer_aware
+
+    class Hostile:
+        def __call__(self, issuer: str, alg: str, kid: str) -> bytes | None:
+            return None
+
+        def __getattr__(self, name: str) -> Any:
+            raise RuntimeError(name)
+
+    assert is_issuer_aware(Hostile()) is False
+    assert is_issuer_aware(pq_issuer_key_resolver({})) is True

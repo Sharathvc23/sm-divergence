@@ -793,6 +793,17 @@ a sweeper may hold several keys. A caller may set the attribute on a resolver of
 their own that follows the same rule. The opt-in without a resolver is
 unchanged.
 
+The marker travels with the function object. `functools.partial`, a lambda and a
+bound method that wrap a marked resolver do not carry it, so the call raises;
+`functools.wraps`, `update_wrapper` and `lru_cache` copy it, so a wrapper built
+that way must keep the contract (never swallow `PQKeyNotEnrolledError`, never
+return `None` for a sweeper it holds keys for) or must not keep the marker. For
+an unknown `kid` of an enrolled sweeper the reference resolver raises
+`PQKeyNotEnrolledError`, so under `auto` the record is accepted on its Ed25519
+signature as `not-checked` / `key-untrusted`, and under `pq-required` it is
+rejected. The low-level check applies the same guard and treats any truthy value
+of the opt-in as the opt-in.
+
 **Key binding.** The sweeper's Ed25519 `did:key` stays its name. The ML-DSA key
 is bound to it by the record itself (the Ed25519 signature covers `kid` and
 `pub`; the post-quantum signature covers `sweeper`), and by a binding store that

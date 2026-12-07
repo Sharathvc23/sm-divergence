@@ -154,8 +154,12 @@ class PQKeyNotEnrolledError(LookupError):
 
 
 def is_issuer_aware(resolver: object) -> bool:
-    """Whether ``resolver`` carries :data:`PQ_ISSUER_AWARE_MARKER` set to ``True``."""
-    return getattr(resolver, PQ_ISSUER_AWARE_MARKER, False) is True
+    """Whether ``resolver`` carries :data:`PQ_ISSUER_AWARE_MARKER` set to ``True``
+    (not merely truthy). A resolver whose attribute lookup raises is not marked."""
+    try:
+        return getattr(resolver, PQ_ISSUER_AWARE_MARKER, False) is True
+    except Exception:  # a resolver whose attribute lookup fails is simply not marked
+        return False
 
 
 def pq_issuer_key_resolver(trusted: Mapping[str, Iterable[str]]) -> PQKeyResolver:
@@ -297,8 +301,10 @@ def check_args(
         raise TypeError("pq_binding_store must provide get(subject) and pin(subject, alg, kid, *, pub=None)")
 
 
-def _check_trust_on_first_use(resolver: object, trust_inline_pub: bool) -> None:
-    """Refuse trust on first use with a resolver that cannot say "enrolled"."""
+def _check_trust_on_first_use(resolver: object, trust_inline_pub: object) -> None:
+    """Refuse trust on first use with a resolver that cannot say "enrolled". Any
+    truthy ``trust_inline_pub`` counts as asking for it, so a non-``bool`` switch
+    that reaches :func:`check` directly cannot slip past this guard."""
     if trust_inline_pub and resolver is not None and not is_issuer_aware(resolver):
         raise ValueError(
             "pq_trust_inline_pub=True with a pq_key_resolver needs an issuer-aware resolver: build it with "

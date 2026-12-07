@@ -25,6 +25,8 @@ All notable changes to this project are documented here. The format follows
 - `PQKeyNotEnrolledError`: what an issuer-aware resolver raises for an unknown
   `kid` of a sweeper it holds keys for. That entry has no key, and trust on first
   use does not apply to that sweeper.
+- `is_issuer_aware(resolver)` is exported from the package. It answers `False` for
+  a resolver whose attribute lookup raises.
 
 Stored vectors are byte-identical, and no vector configuration changed (none
 combines a resolver with `pq_trust_inline_pub`).

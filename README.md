@@ -201,6 +201,17 @@ with `pq_issuer_key_resolver({sweeper_did: [multibase ML-DSA key, ...]})`, or se
 it holds keys for. Any other resolver with `pq_trust_inline_pub=True` raises
 `ValueError`. `pq_verified` is `True` only for a key from your resolver or a pin.
 
+The marker is a promise about behaviour. `functools.partial`, a lambda and a
+bound method that wrap a marked resolver drop it, so the call then raises.
+`functools.wraps` / `update_wrapper` and `functools.lru_cache` copy it, so such a
+wrapper must keep the contract: never swallow `PQKeyNotEnrolledError`, and never
+return `None` for a sweeper the resolver holds keys for. Asked about an unknown
+`kid` of an enrolled sweeper, the helper's resolver raises
+`PQKeyNotEnrolledError`: under `auto` the record is then accepted on its Ed25519
+signature as `not-checked` / `key-untrusted`; under `pq-required` it is rejected.
+The low-level `sm_divergence.pq.check` applies the same guard, and treats any
+truthy switch as asking for trust on first use.
+
 `pq_pin_new=True` pins the key of a record that passed every check, never of one
 that was rejected, and only a key your resolver returned or that is already
 pinned. A key that only the record's own `pub` vouches for is pinned only with

@@ -135,6 +135,7 @@ from .pq import (
     PQKeyNotEnrolledError,
     PQKeyResolver,
     PQUnavailableError,
+    is_issuer_aware,
     pq_available,
     pq_issuer_key_resolver,
 )
@@ -251,6 +252,7 @@ __all__ = [
     "PQUnavailableError",
     "RecordVerification",
     "check_corroboration_record",
+    "is_issuer_aware",
     "pq_available",
     "pq_issuer_key_resolver",
     "pq_signing_input",
