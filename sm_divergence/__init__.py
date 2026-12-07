@@ -129,11 +129,14 @@ from .licensing import (
 from .pq import (
     DEFAULT_PQ_POLICY,
     PQ_EXTENSION_KEY,
+    PQ_ISSUER_AWARE_MARKER,
     PQ_POLICIES,
     PQ_PROFILE,
+    PQKeyNotEnrolledError,
     PQKeyResolver,
     PQUnavailableError,
     pq_available,
+    pq_issuer_key_resolver,
 )
 from .record import (
     ACCEPTED_RECORD_VERSIONS,
@@ -243,9 +246,12 @@ __all__ = [
     "PQ_POLICIES",
     "PQ_PROFILE",
     "PQKeyResolver",
+    "PQ_ISSUER_AWARE_MARKER",
+    "PQKeyNotEnrolledError",
     "PQUnavailableError",
     "RecordVerification",
     "check_corroboration_record",
     "pq_available",
+    "pq_issuer_key_resolver",
     "pq_signing_input",
 ]

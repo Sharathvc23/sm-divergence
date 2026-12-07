@@ -771,7 +771,27 @@ with `pq_trust_inline_pub`. Without that opt-in, a key held for sweeper A never
 verifies a record whose sweeper is B, and a key an Ed25519 forger put in `pub` is
 never reported verified. Without a resolver, `auto` checks the signature under `pub` and reports
 the key source `inline`; `pq-required` never counts such a key unless
-`pq_trust_inline_pub` is set.
+`pq_trust_inline_pub` is set. A `RecordVerification`'s `pq_verified` is `True`
+only for a key the verifier vouches for (`resolver` or `pinned`); for an
+inline-only key it is `None`, while `pq_status` still says `verified`.
+
+**Trust on first use needs a resolver that can say "enrolled".** Trust on first
+use applies only to a sweeper the verifier has no key for and no pin. A resolver
+that returns `None` for an enrolled sweeper's unknown `kid` cannot be told apart
+from one that has never heard of the sweeper, and the opt-in would then let the
+record's own `pub` stand in for the enrolled key (accepted, counted under
+`pq-required`, and pinned with `pq_pin_new`). So `pq_trust_inline_pub=True`
+together with a resolver is honoured only when the resolver is marked
+issuer-aware: its attribute `__sm_pq_issuer_aware__` is `True`. Any other
+resolver combined with the opt-in raises `ValueError` at call time. An
+issuer-aware resolver that holds keys for the sweeper but not the named `kid`
+raises `PQKeyNotEnrolledError`: that entry has no key, as with `None`, and the
+opt-in does not apply to that sweeper (`key-untrusted`, never pinned).
+`pq_issuer_key_resolver(trusted)` builds such a resolver from
+`{sweeper: [multibase ML-DSA public key, ...]}`, indexed by sweeper and `kid`, so
+a sweeper may hold several keys. A caller may set the attribute on a resolver of
+their own that follows the same rule. The opt-in without a resolver is
+unchanged.
 
 **Key binding.** The sweeper's Ed25519 `did:key` stays its name. The ML-DSA key
 is bound to it by the record itself (the Ed25519 signature covers `kid` and

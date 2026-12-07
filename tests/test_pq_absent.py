@@ -29,10 +29,12 @@ from pq_support import did_of, ed_key, reseal, sweep
 
 from sm_divergence import (
     PQ_EXTENSION_KEY,
+    PQ_ISSUER_AWARE_MARKER,
     PQUnavailableError,
     build_corroboration_record,
     check_corroboration_record,
     pq_available,
+    pq_issuer_key_resolver,
     pq_signing_input,
 )
 
@@ -122,3 +124,19 @@ def test_importing_and_verifying_never_imports_the_extra() -> None:
         "assert 'sm_signing' not in sys.modules, 'sm_signing was imported'\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_trust_on_first_use_still_needs_an_issuer_aware_resolver(no_pq: None) -> None:
+    """The refusal is about the call, so it holds without the implementation."""
+    record = hybrid_shaped(ed_key())
+
+    def bare(issuer: str, alg: str, kid: str) -> bytes | None:
+        return None
+
+    with pytest.raises(ValueError, match="pq_issuer_key_resolver"):
+        check_corroboration_record(record, pq_policy="auto", pq_key_resolver=bare, pq_trust_inline_pub=True)
+    setattr(bare, PQ_ISSUER_AWARE_MARKER, True)
+    result = check_corroboration_record(record, pq_policy="auto", pq_key_resolver=bare, pq_trust_inline_pub=True)
+    assert result.ok and (result.pq_status, result.pq_reason) == ("not-checked", "backend-unavailable")
+    with pytest.raises(PQUnavailableError):
+        pq_issuer_key_resolver({})

@@ -193,7 +193,13 @@ for it: the entry is `not-checked` / `key-untrusted`, so a key you hold for one
 sweeper, or a key someone put in `pub`, is never reported `verified` for another
 sweeper's record. Under `auto` such a record is still accepted on its Ed25519
 signature alone, as a record with no container would be; under `pq-required` it
-is rejected. `pq_trust_inline_pub=True` is the explicit way to count it.
+is rejected. `pq_trust_inline_pub=True` is the explicit way to count it, and
+with a resolver it needs one that can say "this sweeper is enrolled": build it
+with `pq_issuer_key_resolver({sweeper_did: [multibase ML-DSA key, ...]})`, or set
+`__sm_pq_issuer_aware__ = True` on your own resolver once it raises
+`PQKeyNotEnrolledError` (never returns `None`) for an unknown `kid` of a sweeper
+it holds keys for. Any other resolver with `pq_trust_inline_pub=True` raises
+`ValueError`. `pq_verified` is `True` only for a key from your resolver or a pin.
 
 `pq_pin_new=True` pins the key of a record that passed every check, never of one
 that was rejected, and only a key your resolver returned or that is already

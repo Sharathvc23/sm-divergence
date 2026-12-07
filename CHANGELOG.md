@@ -4,7 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.15.1] — Unreleased
+
+### Changed
+- **Trust on first use needs an issuer-aware resolver** (a tightening of an opt-in
+  path, SPEC §13.3). `pq_trust_inline_pub=True` together with a `pq_key_resolver`
+  now raises `ValueError` unless the resolver carries `__sm_pq_issuer_aware__ = True`
+  (`PQ_ISSUER_AWARE_MARKER`). A resolver that returned `None` for an enrolled
+  sweeper's unknown `kid` (the kid-indexed shape this README recommends) let a
+  record's own `pub` stand in for the enrolled key: accepted, counted under
+  `pq-required`, and pinned with `pq_pin_new`. The opt-in without a resolver is
+  unchanged, and so is every verdict on the default path.
+- `RecordVerification.pq_verified` is `None`, not `True`, for a signature that
+  verified only under the record's own `pub` (`pq_key_source == "inline"`).
+  `pq_status` still says `verified`.
+
+### Added
+- `pq_issuer_key_resolver(trusted)`: a resolver over `{sweeper: [multibase ML-DSA
+  public key, ...]}`, indexed by sweeper and `kid`, marked issuer-aware.
+- `PQKeyNotEnrolledError`: what an issuer-aware resolver raises for an unknown
+  `kid` of a sweeper it holds keys for. That entry has no key, and trust on first
+  use does not apply to that sweeper.
+
+Stored vectors are byte-identical, and no vector configuration changed (none
+combines a resolver with `pq_trust_inline_pub`).
 
 ## [0.15.0] — 2026-12-06
 
