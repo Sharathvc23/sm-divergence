@@ -164,3 +164,20 @@ def test_a_value_that_is_not_a_uri_is_returned_unchanged() -> None:
     # recognise would be worse than comparing it literally.
     assert normalize_endpoint("not a uri") == "not a uri"
     assert normalize_endpoint(None) is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["https://h:abc/", "https://h:99999/", "https://h:-1/", "https://h:1.5/x"],
+)
+def test_an_unparseable_port_is_returned_unchanged(value: str) -> None:
+    # urlsplit's .port raises ValueError for these. The profile treats them as
+    # values it does not recognise, so they are compared literally, never raised.
+    assert normalize_endpoint(value) == value
+
+
+def test_a_record_with_an_unparseable_port_is_built_without_raising() -> None:
+    from sm_divergence.discovery.views import RecordView
+
+    view = RecordView(endpoint="https://h:99999/", did=None)
+    assert dict(view.comparable())["endpoint"] == "https://h:99999/"

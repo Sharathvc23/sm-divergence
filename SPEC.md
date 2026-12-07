@@ -100,12 +100,50 @@ layer's choice — discovery uses `RecordView{endpoint, did}`, identity uses
 enters the view, so two references to the same resource compare equal. For
 URI-valued fields (e.g. `endpoint`) an implementation MUST apply RFC 3986 §6
 syntax-based normalization — lowercase scheme and host, drop the scheme's default
-port, empty path → `/`. For key-valued fields the `did:key` multibase form is the
-comparison encoding. Where a field carries its own proof (a signed record's `did`,
+port, empty path → `/`. The reference implementation pins one profile,
+`endpoint-normalization/0.2` (`ENDPOINT_NORMALIZATION`, `normalize_endpoint`):
+dot segments are removed per RFC 3986 §5.2.4 as written (a trailing `.` or `..`
+segment keeps its slash), an IPv6 literal keeps its brackets, host names are
+compared as A-labels under IDNA 2008 (UTS #46, non-transitional, without STD3
+rules), and a value whose port is not a number in range is not a URI this profile
+recognises and is compared unchanged. For key-valued fields the `did:key`
+multibase form is the comparison encoding. Where a field carries its own proof (a signed record's `did`,
 a key), the resolver MUST populate it only from a verified artifact whose subject
 binds to the outer id; on any verification failure the field is `null`, and an
 unverified value MUST NOT produce a divergence against a verified one
 (no-laundering).
+
+**Profile versions and stored records (0.15.2).** `endpoint-normalization/0.2`
+(sm-divergence 0.15.2) changes the normalized view of some inputs that
+`endpoint-normalization/0.1` (0.15.1 and earlier) normalized differently, so
+sweepers on 0.15.1 and on 0.15.2 sign **different views for the same input**. The
+inputs affected are: an IPv6 literal (`0.1` dropped its brackets), a host name with
+a character IDNA 2003 and IDNA 2008 treat differently (`ß` and final `ς` are mapped
+to `ss` and `σ` under `0.1` and kept under `0.2`; a name IDNA 2008 refuses, such as
+one with a joiner outside its context, falls back to the lowercased raw name), and
+a path whose dot-segment removal differs (a trailing `.` or `..` segment, or `..`
+after an empty segment such as `//`). Every other input normalizes as before.
+
+A Corroboration Record (§9) embeds each claim's view as it was normalized when it
+was sealed, and **carries no profile marker**: neither the record nor its
+`version` says which normalization produced a view, and the record version is
+`corroboration/0.4` under both releases. A verifier therefore:
+
+1. verifies the signature and `record_id` over the bytes as stored, and never
+   re-normalizes a stored view first. Records sealed by either release verify
+   under either release;
+2. reads a stored `endpoint` as a value, not as an input to normalize again.
+   `0.1` output cannot be mapped to `0.2` output in general (the brackets, the `ß`
+   and the trailing slash are gone);
+3. compares `endpoint` values across records only when it knows both were sealed
+   under the same profile: from the sweeper's release, which a deployment should
+   pin and record beside each sweeper key, or from `observed_at` against the date
+   that sweeper moved to 0.15.2. When it does not know, a difference between two
+   such values whose inputs fall in the classes above is inconclusive, not a
+   divergence, and agreement between them is not evidence of agreement either.
+
+A finding inside one record was computed from views normalized by one profile, so
+re-deriving it from that record's own claims is unaffected.
 
 ## 5. The diff
 
@@ -223,8 +261,9 @@ and withhold its superseded target from the field comparison.
   least two labels is `error`/`unparseable` and no query is sent — a bare id is
   not a DNS name, and querying it would turn an identity-correspondence gap into
   a false `absent`.
-  1. The name is lowercased, IDNA-encoded and queried as an absolute name; the
-     search list MUST NOT be applied.
+  1. The name is lowercased, encoded to A-labels under IDNA 2008 (UTS #46,
+     non-transitional; IDNA 2003 before 0.15.2) and queried as an absolute
+     name; the search list MUST NOT be applied.
   2. `NXDOMAIN` and an empty answer → `absent`. A timeout → `error`/`timeout`;
      a transport failure, `SERVFAIL` or any other rcode → `error`/`unreachable`;
      `REFUSED` → `error`/`refused`; a response holding a record that cannot be
@@ -576,6 +615,10 @@ Rules:
    `stellarminds.ai.hybrid_signatures` (§13.3). It is an ordinary member for
    rules 1 and 2: `record_id` and `signature` cover it. A verifier that does not
    implement §13.3 verifies such a record unchanged.
+7. A record does not name the normalization profile its views were built under.
+   Records sealed by 0.15.1 and 0.15.2 can carry different `endpoint` views for
+   the same input; see §4, "Profile versions and stored records", for how a
+   verifier treats them.
 
 ## 10. Ownership map (what this is *not*)
 
@@ -671,8 +714,8 @@ of its encodings) or is not canonically encoded (`y ≥ p`, RFC 8032 §5.1.3). N
 holds the private key of such a point, and under the neutral point a single
 signature verifies every message. An object signed under one does not verify.
 
-**What this release refuses that earlier releases accepted.** Exactly two kinds
-of input, both non-canonical encodings that no conforming signer emits:
+**What 0.15.0 refused that earlier releases accepted.** Exactly two kinds of
+input, both non-canonical encodings that no conforming signer emits:
 
 1. An Ed25519 signature (a Corroboration Record's `signature`, or the `sig` of
    the signed record behind the verified-DID adapter) longer than
@@ -685,10 +728,16 @@ of input, both non-canonical encodings that no conforming signer emits:
    earlier releases reported `present`. A COSE algorithm identifier is an
    integer.
 
-Every other input gets the verdict it got before. Inputs that made earlier
-releases raise (a record too deeply nested to canonicalize, a list or object as
-a record's `version`, a signed record containing NaN or a non-string member
-name) are now rejected without raising.
+In 0.15.0 every other input got the verdict it got before. Inputs that made
+earlier releases raise (a record too deeply nested to canonicalize, a list or
+object as a record's `version`, a signed record containing NaN or a non-string
+member name) are rejected without raising.
+
+0.15.2 refuses one more kind of signed input, an Ed25519 key that identifies
+nobody (above). Separately from signatures, it changes the normalized `endpoint`
+of some inputs (§4, "Profile versions and stored records"), so the view a sweeper
+signs can differ from the one 0.15.1 signed for the same input; it does not change
+whether any stored record verifies.
 
 ### 13.3 Post-quantum signatures on the Corroboration Record
 

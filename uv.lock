@@ -666,7 +666,7 @@ requires-dist = [
     { name = "dnspython", marker = "extra == 'dns'", specifier = ">=2.6" },
     { name = "dnspython", marker = "extra == 'site'", specifier = ">=2.6" },
     { name = "httpx", specifier = ">=0.24" },
-    { name = "idna", specifier = ">=3.0" },
+    { name = "idna", specifier = ">=3.7" },
     { name = "jcs", marker = "extra == 'attestation'", specifier = ">=0.2.1" },
     { name = "jcs", marker = "extra == 'dev'", specifier = ">=0.2.1" },
     { name = "jcs", marker = "extra == 'site'", specifier = ">=0.2.1" },

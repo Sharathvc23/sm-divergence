@@ -15,7 +15,9 @@ dependencies = [
     "httpx>=0.24",
     # IDNA 2008 / UTS #46 host names (endpoint normalization, DNS owner names).
     # Already required by httpx; named because this package now imports it.
-    "idna>=3.0",
+    # 3.7 is the floor: earlier releases encode some inputs very slowly
+    # (CVE-2024-3651), and these hosts come from sources we do not control.
+    "idna>=3.7",
     "sm-resolver>=0.7",
 ]
 

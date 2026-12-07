@@ -147,14 +147,18 @@ def normalize_endpoint(value: str | None) -> str | None:
         return value
     if not parts.scheme or not parts.netloc:
         return value
+    try:
+        port = parts.port  # a non-numeric or out-of-range port raises here
+    except ValueError:
+        return value
     scheme = parts.scheme.lower()
     host = _ascii_host(parts.hostname or "")
     userinfo = ""
     if parts.username is not None:
         userinfo = parts.username + (f":{parts.password}" if parts.password is not None else "") + "@"
     netloc = userinfo + host
-    if parts.port is not None and str(parts.port) != _DEFAULT_PORTS.get(scheme):
-        netloc += f":{parts.port}"
+    if port is not None and str(port) != _DEFAULT_PORTS.get(scheme):
+        netloc += f":{port}"
     path = _remove_dot_segments(_normalize_percent(parts.path or "/"))
     return urlunsplit((scheme, netloc, path, parts.query, ""))
 

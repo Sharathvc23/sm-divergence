@@ -27,7 +27,38 @@ RFC 9162, RFC 9052, UTS #46) by running code.
   their brackets, and host names use IDNA 2008 (UTS #46, non-transitional).
 - **DNS owner names use IDNA 2008** (`normalize_owner`), for the same reason: under
   IDNA 2003 a name with `ß` or a final sigma was queried as another domain. `idna`
-  (already required by `httpx`) is now a named dependency.
+  (already required by `httpx`) is now a named dependency, with a floor of
+  `idna>=3.7`: earlier releases encode some inputs very slowly (CVE-2024-3651), and
+  these host names come from sources the sweeper does not control.
+- **`normalize_endpoint` no longer raises on a bad port.** A non-numeric or
+  out-of-range port (`https://h:abc/`, `https://h:99999/`) raised `ValueError`
+  from `urlsplit(...).port`, although the function promises to return a value it
+  cannot parse unchanged. It now returns it unchanged, so `RecordView.comparable()`
+  and sealing a record with such an endpoint no longer raise.
+
+### Compatibility: views differ between 0.15.1 and 0.15.2
+- `endpoint-normalization/0.2` changes the normalized `endpoint` of some inputs,
+  so **sweepers on 0.15.1 and 0.15.2 sign different views for the same input**.
+  The inputs affected are IPv6 literals, host names that IDNA 2003 and IDNA 2008
+  treat differently (`ß`, final `ς`, names IDNA 2008 refuses), and paths whose
+  dot-segment removal differs (a trailing `.` or `..` segment, or `..` after `//`).
+  Every other input normalizes as before. No stored vector changes.
+- A Corroboration Record embeds each claim's normalized view and **carries no
+  profile marker**; its `version` is `corroboration/0.4` under both releases, so a
+  reader cannot tell from the record which profile produced a view.
+- **What verifiers should do** (SPEC §4, "Profile versions and stored records"):
+  verify signatures over the stored bytes and never re-normalize a stored view
+  first (records from either release verify under either release); treat a stored
+  `endpoint` as a value, not an input; and compare `endpoint` values across
+  records only when both are known to come from the same release, by pinning and
+  recording each sweeper's release. Where that is unknown, a difference in the
+  affected input classes is inconclusive, not a divergence. Upgrade every sweeper
+  in a deployment together.
+- The published Internet-Draft `-02` (Section 5) names these rules
+  `endpoint-normalization/0.1`. Its text already requires dot-segment removal per
+  RFC 3986 Section 5.2.4, which `0.1` did not implement as written; it does not
+  name an IDNA version or say how an IPv6 literal is written. The change for the
+  next revision is queued in `draft/README.md`. The published text is unchanged.
 
 ### Changed
 - **Receipt documentation** (SPEC §5, `log_receipt`). A receipt's inclusion proof
@@ -40,7 +71,7 @@ RFC 9162, RFC 9052, UTS #46) by running code.
   uses it is refused as `alg-not-allowed` with its name, not `alg-unknown`. Only
   ES256 is accepted, as before.
 
-## [0.15.1] — Unreleased
+## [0.15.1] — 2026-12-07
 
 ### Changed
 - **Trust on first use needs an issuer-aware resolver** (a tightening of an opt-in
