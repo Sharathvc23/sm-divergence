@@ -339,8 +339,10 @@ and withhold its superseded target from the field comparison.
      Steps 3–5 then apply to the verified status and event. A key is trusted
      only by its `kid`, the first four bytes of `SHA-256(SPKI DER)`; a key line
      whose stated key hash is not its key's MUST be rejected.
-  Verification shows that a configured key signed the event and its status. It
-  does not show the receipt's root to be the log's current one, nor that no
+  Verification shows that a configured key signed the event and its status. The
+  inclusion proof and root sit in the unprotected header, outside the signature,
+  so they are consistent with the event but not authenticated: a holder of the
+  receipt can replace them. It does not show the receipt's root to be the log's current one, nor that no
   later event supersedes the one sealed; and keys obtained from the log being
   read establish only that the log is self-consistent. The view carries no
   `did` in either mode.
@@ -662,6 +664,12 @@ the one algorithm earlier releases accepted:
 Identifiers are bounded before they are decoded: a `did:key` longer than
 `MAX_DID_KEY_CHARS` (4,104) and a signature longer than `MAX_SIGNATURE_CHARS`
 (8,192) are refused undecoded.
+
+**Ed25519 keys that identify nobody (0.15.2).** Every Ed25519 verification in
+class (a) and (b) refuses a public key that encodes a point of small order (any
+of its encodings) or is not canonically encoded (`y ≥ p`, RFC 8032 §5.1.3). Nobody
+holds the private key of such a point, and under the neutral point a single
+signature verifies every message. An object signed under one does not verify.
 
 **What this release refuses that earlier releases accepted.** Exactly two kinds
 of input, both non-canonical encodings that no conforming signer emits:

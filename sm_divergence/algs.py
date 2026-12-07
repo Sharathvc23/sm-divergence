@@ -15,7 +15,7 @@ whose default is exactly what was accepted before, so that
   raised at configuration time, never a silent pass at verification time.
 
 COSE algorithm identifiers are those of the IANA COSE Algorithms registry
-(RFC 9053 for ES256 and EdDSA, RFC 9964 for ML-DSA). JOSE names are those of
+(RFC 9053 for ES256 and EdDSA, RFC 9864 for Ed25519, RFC 9964 for ML-DSA). JOSE names are those of
 RFC 7518, RFC 8037 and RFC 9964. The tables below only NAME algorithms; nothing
 here signs or verifies, so the module is stdlib-only.
 
@@ -34,6 +34,8 @@ from typing import Final
 
 COSE_ES256: Final = -7
 COSE_EDDSA: Final = -8
+#: RFC 9864: the fully specified Ed25519 identifier, which deprecates ``-8``.
+COSE_ED25519: Final = -19
 COSE_ML_DSA_44: Final = -48
 COSE_ML_DSA_65: Final = -49
 COSE_ML_DSA_87: Final = -50
@@ -43,6 +45,7 @@ COSE_ML_DSA_87: Final = -50
 COSE_ALG_NAMES: Final[dict[int, str]] = {
     COSE_ES256: "ES256",
     COSE_EDDSA: "EdDSA",
+    COSE_ED25519: "Ed25519",
     COSE_ML_DSA_44: "ML-DSA-44",
     COSE_ML_DSA_65: "ML-DSA-65",
     COSE_ML_DSA_87: "ML-DSA-87",

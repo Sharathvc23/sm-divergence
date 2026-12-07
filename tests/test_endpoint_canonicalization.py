@@ -5,7 +5,7 @@ leaves percent-encoding, dot-segments, empty-versus-root path, fragments and IDN
 to the reader. Two conforming implementations can disagree, and a disagreement
 here is a false `endpoint` divergence between honest registries.
 
-This pins one profile, `endpoint-normalization/0.1`, and these cases are its test
+This pins one profile, `endpoint-normalization/0.2`, and these cases are its test
 vectors.
 """
 
@@ -21,7 +21,7 @@ def same(a: str, b: str) -> bool:
 
 
 def test_the_profile_is_named_and_versioned() -> None:
-    assert ENDPOINT_NORMALIZATION == "endpoint-normalization/0.1"
+    assert ENDPOINT_NORMALIZATION == "endpoint-normalization/0.2"
 
 
 # ── case ─────────────────────────────────────────────────────
@@ -63,6 +63,51 @@ def test_an_empty_path_becomes_root() -> None:
 def test_dot_segments_are_removed() -> None:
     assert same("https://example.com/a/./b", "https://example.com/a/b")
     assert same("https://example.com/a/b/../c", "https://example.com/a/c")
+
+
+@pytest.mark.parametrize(
+    "path,expected",
+    [
+        # RFC 3986 section 5.2.4's own examples, and the trailing-segment cases
+        # that 0.1 got wrong (a final "." or ".." keeps its slash).
+        ("/a/b/c/./../../g", "/a/g"),
+        ("/a/b/..", "/a/"),
+        ("/a/b/.", "/a/b/"),
+        ("/a/b/../", "/a/"),
+        ("/a//../b", "/a/b"),
+        ("/..", "/"),
+        ("/../a", "/a"),
+        ("/./a/", "/a/"),
+    ],
+)
+def test_dot_segment_removal_follows_rfc3986_5_2_4(path: str, expected: str) -> None:
+    assert normalize_endpoint("https://example.com" + path) == "https://example.com" + expected
+
+
+def test_a_trailing_dot_segment_does_not_merge_two_addresses() -> None:
+    assert not same("https://example.com/a/b/..", "https://example.com/a")
+    assert same("https://example.com/a/b/..", "https://example.com/a/")
+
+
+def test_an_ipv6_literal_keeps_its_brackets() -> None:
+    assert normalize_endpoint("https://[::1]:8080/x") == "https://[::1]:8080/x"
+    assert not same("https://[::1]:8080/", "https://[::1:8080]/")
+    assert same("https://[::1]:443/", "https://[::1]/")
+    assert same("https://[2001:DB8::1]/", "https://[2001:db8::1]/")
+
+
+@pytest.mark.parametrize(
+    "unicode_host,ascii_host",
+    [
+        # IDNA 2008 (UTS #46, non-transitional). IDNA 2003 would map these to
+        # "strasse.example" and "fass.de": other domains.
+        ("straße.example", "xn--strae-oqa.example"),
+        ("faß.de", "xn--fa-hia.de"),
+        ("bücher.example", "xn--bcher-kva.example"),
+    ],
+)
+def test_host_names_use_idna_2008(unicode_host: str, ascii_host: str) -> None:
+    assert normalize_endpoint(f"https://{unicode_host}/") == f"https://{ascii_host}/"
 
 
 # ── percent-encoding ─────────────────────────────────────────

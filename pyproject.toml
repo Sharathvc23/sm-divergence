@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sm-divergence"
-version = "0.15.1"
+version = "0.15.2"
 description = "Catch a cheating registry by corroboration — omission/endpoint/DID + cross-DID-method key divergence for federated agent discovery, on the sm-resolver kernel."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,6 +13,9 @@ authors = [{ name = "Sharath (Stellarminds)" }]
 keywords = ["ai-agents", "nanda", "registry", "discovery", "federation", "accountability"]
 dependencies = [
     "httpx>=0.24",
+    # IDNA 2008 / UTS #46 host names (endpoint normalization, DNS owner names).
+    # Already required by httpx; named because this package now imports it.
+    "idna>=3.0",
     "sm-resolver>=0.7",
 ]
 

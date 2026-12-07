@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.2] — Unreleased
+
+Found by checking the library against independent references (RFC 8032, RFC 3986,
+RFC 9162, RFC 9052, UTS #46) by running code.
+
+### Fixed
+- **Ed25519 keys that identify nobody are refused** (SPEC §13.1). A Corroboration
+  Record, self-description, operator description, Answer Scope or verified-DID
+  record signed under a `did:key` whose key is a point of small order, or a
+  non-canonical encoding (`y ≥ p`), verified; under the neutral point one constant
+  signature verified every message. `_signing.verify` now refuses such keys
+  (`_signing.ed25519_key_problem`, stdlib only).
+- **Endpoint normalization is now `endpoint-normalization/0.2`.** Under `0.1`, two
+  different addresses could compare equal, which hid a real `endpoint` divergence:
+  a trailing `.` or `..` segment dropped its slash (`/a/b/..` became `/a`, which
+  equals `/a` but should equal `/a/`, RFC 3986 §5.2.4); an IPv6 literal lost its brackets
+  (`https://[::1]:8080/` and `https://[::1:8080]/` both became `https://::1:8080/`);
+  and host names were encoded under IDNA 2003, which maps `ß` to `ss`
+  (`straße.example` became `strasse.example`, another domain).
+  Dot-segment removal now follows RFC 3986 §5.2.4 as written, IPv6 literals keep
+  their brackets, and host names use IDNA 2008 (UTS #46, non-transitional).
+- **DNS owner names use IDNA 2008** (`normalize_owner`), for the same reason: under
+  IDNA 2003 a name with `ß` or a final sigma was queried as another domain. `idna`
+  (already required by `httpx`) is now a named dependency.
+
+### Changed
+- **Receipt documentation** (SPEC §5, `log_receipt`). A receipt's inclusion proof
+  and root are in the COSE unprotected header, outside the log's signature. The
+  docs said a receipt "proves inclusion under the root it states". It shows only
+  that the log signed the event: `tree_size`, `leaf_index` and `root_hash` are
+  consistent with the event, but anyone holding the receipt can replace them.
+  Verification does not change.
+- `COSE_ED25519` (`-19`, RFC 9864) is named in `COSE_ALG_NAMES`, so a receipt that
+  uses it is refused as `alg-not-allowed` with its name, not `alg-unknown`. Only
+  ES256 is accepted, as before.
+
 ## [0.15.1] — Unreleased
 
 ### Changed

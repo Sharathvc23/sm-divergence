@@ -6,7 +6,8 @@ A log that seals registrations can hand a reader two signed artifacts:
   attached payload, with an inclusion proof for that event in the unprotected
   header. Verifying it shows that the log's key signed the event, that the event
   hashes to a leaf (RFC 9162 section 2.1.1) and that the leaf walks to the
-  stated root (RFC 9162 section 2.1.3.2);
+  stated root (RFC 9162 section 2.1.3.2). The proof and root are not signed
+  (see below);
 - a **status token** — a short-lived COSE_Sign1 whose payload states the
   agent's current status and when the statement expires.
 
@@ -29,9 +30,15 @@ are ECDSA P-256, published one per line as
 ``<origin>+<keyhash>+<base64(0x02 || SPKI DER)>``; the 4-byte ``kid`` is the
 first four bytes of ``SHA-256(SPKI DER)``.
 
-**What this does not establish.** A receipt proves inclusion under the root it
-states; it does not show that root to be the log's current one, nor that no
-later event supersedes the one sealed. And every check is only as good as the
+**What this does not establish.** The log's signature covers the protected
+header and the event, not the unprotected header, so the inclusion proof and the
+root it leads to are not signed: anyone holding a receipt can replace them, for
+example with a one-leaf tree of the event itself, and it still verifies. A
+verified receipt therefore shows that the log's key signed the event; its
+``tree_size``, ``leaf_index`` and ``root_hash`` are unauthenticated statements, and
+the inclusion check only shows they are consistent with each other. Nor does a
+receipt show any root to be the log's current one, or that no later event
+supersedes the one sealed. And every check is only as good as the
 keys: keys fetched from the log being checked show the log is self-consistent,
 not that it is the log you meant. Pin them out of band.
 
@@ -89,9 +96,10 @@ class ReceiptError(ValueError):
 class VerifiedReceipt:
     """A receipt whose signature and inclusion proof both verified.
 
-    ``root_hash`` is the commitment that was checked. ``tree_size`` and
-    ``leaf_index`` are the receipt's own statements: an audit path constrains
-    them only as far as the tree's shape does.
+    ``root_hash``, ``tree_size`` and ``leaf_index`` come from the unprotected
+    header and are NOT covered by the log's signature (module docstring): they are
+    consistent with the payload, not authenticated. Do not treat ``root_hash`` as
+    a commitment the log made.
     """
 
     payload: bytes

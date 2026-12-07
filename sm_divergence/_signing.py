@@ -168,10 +168,51 @@ def sign(private_key: bytes, message: bytes) -> str:
     return base64.b64encode(Ed25519PrivateKey.from_private_bytes(private_key).sign(message)).decode()
 
 
+#: The y-coordinate encodings (bit 255, the sign of x, cleared) of the eight
+#: edwards25519 points of order 1, 2, 4 or 8, including the non-canonical spellings
+#: ``p`` and ``p + 1``. Nobody holds a private key for such a point, and one constant
+#: signature verifies every message under it.
+_ED25519_SMALL_ORDER_Y = frozenset(
+    bytes.fromhex(h)
+    for h in (
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0100000000000000000000000000000000000000000000000000000000000000",
+        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    )
+)
+_ED25519_P = 2**255 - 19
+
+
+def ed25519_key_problem(pubkey: object) -> str | None:
+    """Why a verifier refuses ``pubkey`` as an Ed25519 public key, or ``None``.
+
+    Refused: anything but 32 bytes, a point of small order (any encoding of one) and
+    a non-canonical encoding (``y >= p``, undecodable under RFC 8032 section 5.1.3).
+    Stdlib only.
+    """
+    if not isinstance(pubkey, bytes | bytearray) or len(pubkey) != 32:
+        return "an Ed25519 public key is 32 bytes"
+    masked = bytes(pubkey[:31]) + bytes([pubkey[31] & 0x7F])
+    if masked in _ED25519_SMALL_ORDER_Y:
+        return "Ed25519 public key is a small-order point"
+    if int.from_bytes(masked, "little") >= _ED25519_P:
+        return "Ed25519 public key is not canonically encoded (y >= p)"
+    return None
+
+
 def verify(pubkey: bytes, message: bytes, sig_b64: str) -> bool:
-    """True iff ``sig_b64`` is a valid Ed25519 signature of ``message``. Never raises."""
+    """True iff ``sig_b64`` is a valid Ed25519 signature of ``message``. Never raises.
+
+    A key that identifies nobody (:func:`ed25519_key_problem`) verifies nothing.
+    """
     _require()
     if not isinstance(sig_b64, str) or len(sig_b64) > MAX_SIGNATURE_CHARS:
+        return False
+    if ed25519_key_problem(pubkey) is not None:
         return False
     try:
         Ed25519PublicKey.from_public_bytes(pubkey).verify(base64.b64decode(sig_b64), message)

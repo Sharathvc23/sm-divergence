@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit, urlunsplit
 
+import idna
 from sm_resolver import Binding
 
 # Discovery field names (also the kinds of the findings they produce).
@@ -32,7 +33,7 @@ _DEFAULT_PORTS = {"http": "80", "https": "443", "ws": "80", "wss": "443"}
 # implementations can disagree — and a disagreement here is a false `endpoint`
 # divergence between honest registries. This pins one profile; the test module
 # `test_endpoint_canonicalization` is its vector set.
-ENDPOINT_NORMALIZATION = "endpoint-normalization/0.1"
+ENDPOINT_NORMALIZATION = "endpoint-normalization/0.2"
 
 # RFC 3986 2.3. Percent-encoding one of these is equivalent to not encoding it,
 # so the decoded form is canonical. Everything else stays encoded: %2F is an
@@ -62,21 +63,52 @@ def _normalize_percent(text: str) -> str:
 
 
 def _remove_dot_segments(path: str) -> str:
-    """RFC 3986 5.2.4."""
-    segments: list[str] = []
-    for segment in path.split("/"):
-        if segment == ".":
-            continue
-        if segment == "..":
-            if segments and segments[-1] != "":
-                segments.pop()
-            continue
-        segments.append(segment)
-    return "/".join(segments) or "/"
+    """RFC 3986 5.2.4, as written. A trailing ``.`` or ``..`` segment leaves its
+    slash (``/a/b/..`` is ``/a/``, not ``/a``: two different addresses), and empty
+    segments are segments (``/a//../b`` is ``/a/b``)."""
+    out: list[str] = []
+    rest = path
+    while rest:
+        if rest.startswith("../"):
+            rest = rest[3:]
+        elif rest.startswith("./"):
+            rest = rest[2:]
+        elif rest.startswith("/./"):
+            rest = rest[2:]
+        elif rest == "/.":
+            rest = "/"
+        elif rest.startswith("/../") or rest == "/..":
+            rest = "/" + rest[4:]
+            if out:
+                out.pop()
+        elif rest in (".", ".."):
+            rest = ""
+        else:
+            end = rest.find("/", 1)
+            if end == -1:
+                end = len(rest)
+            out.append(rest[:end])
+            rest = rest[end:]
+    return "".join(out) or "/"
+
+
+def _ascii_host(host: str) -> str:
+    """A host name as compared: IDNA 2008 (UTS #46, non-transitional), lowercase,
+    no trailing dot; an IPv6 literal in brackets. Python's own ``idna`` codec is IDNA
+    2003, which maps ``ß`` to ``ss`` and so names a different domain."""
+    host = host.rstrip(".")
+    if ":" in host:  # urlsplit strips the brackets of an IPv6 literal
+        return f"[{host.lower()}]"
+    if host.isascii():
+        return host.lower()
+    try:
+        return idna.encode(host, uts46=True).decode("ascii")
+    except idna.IDNAError:
+        return host.lower()
 
 
 def normalize_endpoint(value: str | None) -> str | None:
-    """Canonicalize an endpoint under `endpoint-normalization/0.1`.
+    """Canonicalize an endpoint under `endpoint-normalization/0.2`.
 
     Two spellings of the same address must compare equal, and two different
     addresses must not. The rules, and why each is where it is:
@@ -94,7 +126,14 @@ def normalize_endpoint(value: str | None) -> str | None:
       cannot know holds.
     - **the fragment is removed.** It is not sent to the server, so it cannot
       distinguish two endpoints as addresses.
-    - **hostnames** are compared as punycode, and a trailing dot is removed.
+    - **hostnames** are compared as punycode under IDNA 2008 (UTS #46,
+      non-transitional), and a trailing dot is removed; an IPv6 literal keeps its
+      brackets.
+
+    ``0.2`` (0.15.2) corrects three rules of ``0.1``, under which two different
+    addresses could compare equal: a trailing dot segment dropped its slash
+    (``/a/b/..`` became ``/a``), an IPv6 literal lost its brackets, and host names
+    were encoded under IDNA 2003.
 
     A non-URI or unparseable value is returned unchanged: still compared, just
     not normalized. Guessing at a shape we do not recognize would be worse than
@@ -109,10 +148,7 @@ def normalize_endpoint(value: str | None) -> str | None:
     if not parts.scheme or not parts.netloc:
         return value
     scheme = parts.scheme.lower()
-    try:
-        host = (parts.hostname or "").rstrip(".").encode("idna").decode("ascii")
-    except (UnicodeError, ValueError):
-        host = (parts.hostname or "").rstrip(".").lower()
+    host = _ascii_host(parts.hostname or "")
     userinfo = ""
     if parts.username is not None:
         userinfo = parts.username + (f":{parts.password}" if parts.password is not None else "") + "@"

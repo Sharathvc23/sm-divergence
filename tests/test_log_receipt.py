@@ -569,3 +569,13 @@ async def test_clock_decides_whether_the_token_is_current() -> None:
     assert (await outcome_of(verified(clock=lambda: NOW + 3600 + 30)))[0] == "present"  # within leeway
     assert await outcome_of(verified(clock=lambda: NOW + 7200)) == ("error", None, OUTCOME_UNVERIFIABLE)
     assert await outcome_of(verified(clock=lambda: NOW + 3600 + 30, leeway=0)) == ("error", None, OUTCOME_UNVERIFIABLE)
+
+
+def test_leeway_boundaries_are_inclusive() -> None:
+    # Expired only when expires_at < now - leeway; issued in the future only when
+    # issued_at > now + leeway. Exactly at the edge is still current.
+    assert verify_status_token(status_token(expires_at=NOW - 60), KEYS, now=NOW, leeway=60).status == "ACTIVE"
+    assert verify_status_token(status_token(issued_at=NOW + 60), KEYS, now=NOW, leeway=60).status == "ACTIVE"
+    assert verify_status_token(status_token(expires_at=NOW), KEYS, now=NOW, leeway=0).status == "ACTIVE"
+    with pytest.raises(ReceiptError, match="expired"):
+        verify_status_token(status_token(expires_at=NOW - 61), KEYS, now=NOW, leeway=60)
