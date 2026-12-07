@@ -24,6 +24,30 @@ was not fetchable from the environment that checked it; confirm with
 changes the date line and therefore the expiry, and the published revision is
 immutable.
 
+## Queued for the next revision (-03)
+
+Nothing here has been submitted. The `-02` files in this folder stay as published.
+
+- **Section 5, endpoint normalization profile.** `-02` names its rules
+  `endpoint-normalization/0.1`. sm-divergence 0.15.2 implements them as
+  `endpoint-normalization/0.2`, because the code before it did not follow the
+  draft's own rule on dot segments (RFC 3986 Section 5.2.4 as written: a trailing
+  `.` or `..` segment keeps its slash). The next revision should:
+  - name the profile `endpoint-normalization/0.2` and say what changed from `0.1`;
+  - say which IDNA processing produces the A-label: IDNA 2008 through UTS #46,
+    non-transitional, without STD3 rules, and what happens to a name it refuses
+    (compared as the lowercased raw name);
+  - say that an IPv6 literal keeps its brackets (and decide whether RFC 5952
+    canonical text is required, which 0.15.2 does not apply);
+  - say that a value whose port is not a number in range is compared unchanged.
+- **Section 10, Corroboration Record.** A record carries no normalization
+  profile marker, so records sealed under `0.1` and `0.2` can carry different
+  views for the same input and a reader cannot tell them apart. The next revision
+  should either add the profile to the record (a new record version) or state the
+  verifier guidance in SPEC §4 of sm-divergence: verify the stored bytes, never
+  re-normalize a stored view, and compare views across records only under a known,
+  shared profile.
+
 ## What -02 adds
 
 **Alignment with registry-assisted resolution of known subjects** (the

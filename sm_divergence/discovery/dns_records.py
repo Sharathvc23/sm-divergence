@@ -54,6 +54,7 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
+import idna
 from sm_resolver import (
     OUTCOME_REFUSED,
     OUTCOME_TIMEOUT,
@@ -161,7 +162,7 @@ def identity_owner(agent_id: str) -> str:
 def normalize_owner(owner: str) -> str | None:
     """Reduce an owner name to the form that is queried, or ``None`` if unusable.
 
-    Lowercased, IDNA-encoded, one trailing dot removed. A name with fewer than
+    Lowercased, IDNA 2008-encoded (UTS #46), one trailing dot removed. A name with fewer than
     two labels is rejected: a bare id is not a DNS name, and querying it would
     turn an identity-correspondence gap into a false ``absent``.
     """
@@ -170,9 +171,12 @@ def normalize_owner(owner: str) -> str | None:
         text = text[:-1]
     labels: list[str] = []
     for label in text.split("."):
+        # IDNA 2008 (UTS #46, non-transitional), as registries encode names today.
+        # Python's own "idna" codec is IDNA 2003: it maps "ß" to "ss" and so would
+        # query a different domain.
         try:
-            encoded = label.lower() if label.isascii() else label.encode("idna").decode("ascii").lower()
-        except UnicodeError:
+            encoded = label.lower() if label.isascii() else idna.encode(label, uts46=True).decode("ascii").lower()
+        except (idna.IDNAError, UnicodeError):
             return None
         if not _LABEL.match(encoded):
             return None
