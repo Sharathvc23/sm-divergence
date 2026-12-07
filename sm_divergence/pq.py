@@ -42,7 +42,7 @@ the verifier passes ``pq_trust_inline_pub=True`` (trust on first use).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -107,14 +107,126 @@ PQ_KEY_SOURCES = (PQ_KEY_RESOLVER, PQ_KEY_PINNED, PQ_KEY_INLINE)
 #: key whatever ``kid`` is asked about, so every other entry fails
 #: (``kid-mismatch``) and the record is rejected. If it raises, or returns
 #: anything but key bytes or ``None``, the record is rejected
-#: (``resolver-error``).
+#: (``resolver-error``). A resolver that holds keys for the sweeper and is asked
+#: about another ``kid`` may raise :class:`PQKeyNotEnrolledError` instead of
+#: returning ``None``: the entry then has no key, as with ``None``, and trust on
+#: first use (``pq_trust_inline_pub``) is refused for that sweeper.
+#:
+#: ``pq_trust_inline_pub=True`` together with a resolver needs a resolver marked
+#: issuer-aware (:data:`PQ_ISSUER_AWARE_MARKER`): one built by
+#: :func:`pq_issuer_key_resolver`, or one the caller has marked after making sure
+#: it never returns ``None`` for a sweeper it holds keys for (it raises
+#: :class:`PQKeyNotEnrolledError` there). A plain ``None`` for an enrolled
+#: sweeper's unknown ``kid`` cannot be told apart from "never heard of this
+#: sweeper", and trust on first use would then let the record's own ``pub``
+#: stand in for the enrolled key.
 PQKeyResolver = Callable[[str, str, str], bytes | None]
+
+#: The attribute that marks a key resolver as issuer-aware. Set to ``True`` by
+#: :func:`pq_issuer_key_resolver` on what it returns; a caller may set it on a
+#: resolver of their own that follows the same rule. Trust on first use
+#: (``pq_trust_inline_pub=True``) together with a resolver is refused unless the
+#: resolver carries it.
+PQ_ISSUER_AWARE_MARKER = "__sm_pq_issuer_aware__"
+
+#: Bounds on the map given to :func:`pq_issuer_key_resolver`.
+MAX_TRUSTED_SWEEPERS = 10_000
+MAX_KEYS_PER_SWEEPER = 16
+MAX_PUB_CHARS = 8_192
 
 _INSTALL_HINT = "install the 'pq' extra: pip install 'sm-divergence[attestation,pq]'"
 
 
 class PQUnavailableError(RuntimeError):
     """A post-quantum operation was requested but the ``pq`` extra is not installed."""
+
+
+class PQKeyNotEnrolledError(LookupError):
+    """Raised by a key resolver: it holds ML-DSA keys for this sweeper, and the
+    key named by ``kid`` is not one of them.
+
+    For that entry it means "no key", as ``None`` does, with one difference: the
+    sweeper is enrolled, so a key that only the record's own ``pub`` vouches for
+    is never trusted for it, even with ``pq_trust_inline_pub=True``, and never
+    pinned. Trust on first use applies only to a sweeper the verifier has no
+    record of.
+    """
+
+
+def is_issuer_aware(resolver: object) -> bool:
+    """Whether ``resolver`` carries :data:`PQ_ISSUER_AWARE_MARKER` set to ``True``
+    (not merely truthy). A resolver whose attribute lookup raises is not marked."""
+    try:
+        return getattr(resolver, PQ_ISSUER_AWARE_MARKER, False) is True
+    except Exception:  # a resolver whose attribute lookup fails is simply not marked
+        return False
+
+
+def pq_issuer_key_resolver(trusted: Mapping[str, Iterable[str]]) -> PQKeyResolver:
+    """A :data:`PQKeyResolver` over ``trusted``: for each sweeper (an Ed25519
+    ``did:key`` in its canonical spelling), the ML-DSA public keys the verifier
+    trusts **for that sweeper**, each written as a container's ``pub`` member is
+    (multibase base58btc of ``multicodec || raw public key``).
+
+    It returns a key only for the sweeper it is listed under, and only the key
+    named by ``kid``, so a sweeper may hold several (a key rotation). Asked about a
+    ``kid`` it does not hold for a listed sweeper, it raises
+    :class:`PQKeyNotEnrolledError`: that entry has no key, and
+    ``pq_trust_inline_pub`` can never put a key the record carries in place of the
+    enrolled ones. Asked about a sweeper it lists no key for, it returns ``None``.
+
+    What it returns is marked issuer-aware (:data:`PQ_ISSUER_AWARE_MARKER`), so it
+    may be combined with ``pq_trust_inline_pub=True`` (trust on first use for
+    sweepers it does not list).
+
+    Raises ``TypeError`` / ``ValueError`` for a map that is not of this shape (a
+    sweeper that is not a canonical Ed25519 ``did:key``, a key that is not a
+    multibase ML-DSA public key, more than :data:`MAX_TRUSTED_SWEEPERS` sweepers or
+    :data:`MAX_KEYS_PER_SWEEPER` keys for one), and :class:`PQUnavailableError`
+    without the ``pq`` extra.
+    """
+    try:
+        from sm_signing import SigningError, key_id, multikey_decode
+    except ImportError as exc:
+        raise PQUnavailableError(
+            f"a resolver over ML-DSA public keys needs the hybrid profile; {_INSTALL_HINT}"
+        ) from exc
+    if not isinstance(trusted, Mapping):
+        raise TypeError("trusted keys must be a mapping: sweeper did:key -> list of multibase public keys")
+    if len(trusted) > MAX_TRUSTED_SWEEPERS:
+        raise ValueError(f"more than {MAX_TRUSTED_SWEEPERS} sweepers")
+    held: dict[tuple[str, str, str], bytes] = {}
+    enrolled: set[str] = set()
+    for sweeper, keys in trusted.items():
+        if not isinstance(sweeper, str) or len(sweeper) > 64 or not _canonical_issuer(sweeper):
+            raise ValueError("a sweeper is not a canonical Ed25519 did:key")
+        if isinstance(keys, str | bytes) or not isinstance(keys, Iterable):
+            raise TypeError(f"the keys of {sweeper} must be a list of multibase public keys")
+        listed = list(keys)
+        if len(listed) > MAX_KEYS_PER_SWEEPER:
+            raise ValueError(f"more than {MAX_KEYS_PER_SWEEPER} keys for {sweeper}")
+        for encoded in listed:
+            if not isinstance(encoded, str) or len(encoded) > MAX_PUB_CHARS:
+                raise ValueError(f"a key of {sweeper} is not a multibase ML-DSA public key")
+            try:
+                alg, raw = multikey_decode(encoded)
+            except (ValueError, SigningError) as exc:
+                raise ValueError(f"a key of {sweeper} is not a multibase ML-DSA public key: {exc}") from exc
+            if not alg.is_post_quantum:
+                raise ValueError(f"a key of {sweeper} is an {alg} key, not an ML-DSA public key")
+            held[(sweeper, str(alg), str(key_id(raw)))] = bytes(raw)
+            enrolled.add(sweeper)
+
+    def resolve(issuer: str, alg: str, kid: str) -> bytes | None:
+        found = held.get((issuer, str(alg), kid))
+        if found is not None:
+            return found
+        if issuer in enrolled:
+            raise PQKeyNotEnrolledError(f"key {kid} is not one of the keys trusted for this sweeper")
+        return None
+
+    setattr(resolve, PQ_ISSUER_AWARE_MARKER, True)
+    return resolve
 
 
 @dataclass(frozen=True)
@@ -182,10 +294,23 @@ def check_args(
                 )
     if pq_key_resolver is not None and not callable(pq_key_resolver):
         raise TypeError("pq_key_resolver must be callable: (issuer, alg, kid) -> public key bytes or None")
+    _check_trust_on_first_use(pq_key_resolver, bool(pq_trust_inline_pub))
     if pq_binding_store is not None and not (
         callable(getattr(pq_binding_store, "get", None)) and callable(getattr(pq_binding_store, "pin", None))
     ):
         raise TypeError("pq_binding_store must provide get(subject) and pin(subject, alg, kid, *, pub=None)")
+
+
+def _check_trust_on_first_use(resolver: object, trust_inline_pub: object) -> None:
+    """Refuse trust on first use with a resolver that cannot say "enrolled". Any
+    truthy ``trust_inline_pub`` counts as asking for it, so a non-``bool`` switch
+    that reaches :func:`check` directly cannot slip past this guard."""
+    if trust_inline_pub and resolver is not None and not is_issuer_aware(resolver):
+        raise ValueError(
+            "pq_trust_inline_pub=True with a pq_key_resolver needs an issuer-aware resolver: build it with "
+            f"sm_divergence.pq_issuer_key_resolver(...), or set {PQ_ISSUER_AWARE_MARKER} = True on a resolver "
+            "that never returns None for a sweeper it holds keys for (it raises PQKeyNotEnrolledError instead)"
+        )
 
 
 def pq_available() -> bool:
@@ -235,18 +360,27 @@ def _canonical_issuer(subject: str) -> bool:
     return pub is not None and _signing.did_key_from_pubkey(pub) == subject
 
 
-def _resolver_for_issuer(resolver: PQKeyResolver | None, issuer: str) -> Callable[[Any, str], bytes | None] | None:
+def _resolver_for_issuer(
+    resolver: PQKeyResolver | None, issuer: str, enrolled: set[tuple[str, str]]
+) -> Callable[[Any, str], bytes | None] | None:
     """The verifier's resolver, narrowed to one issuer.
 
     The profile implementation asks ``(alg, kid)``. What it is given is a closure
     over the ``sweeper`` of the record being checked, so the verifier's resolver
-    always answers the question "is this the key of *this* sweeper".
+    always answers the question "is this the key of *this* sweeper". A
+    :class:`PQKeyNotEnrolledError` is answered with ``None`` and noted in
+    ``enrolled``: no key for that entry, and no trust on first use for this
+    sweeper.
     """
     if resolver is None:
         return None
 
     def resolve(alg: Any, kid: str) -> bytes | None:
-        return resolver(issuer, str(alg), kid)
+        try:
+            return resolver(issuer, str(alg), kid)
+        except PQKeyNotEnrolledError:
+            enrolled.add((str(alg), kid))
+            return None
 
     return resolve
 
@@ -351,10 +485,15 @@ def check(
     (trust on first use). The caller makes this the LAST check of a
     verification, so a pin is only ever written for a record that is accepted.
 
+    ``trust_inline_pub`` with a ``resolver`` needs an issuer-aware resolver
+    (``ValueError`` otherwise), and does not apply to a sweeper for which the
+    resolver raised :class:`PQKeyNotEnrolledError`: that sweeper is enrolled.
+
     Never raises for a bad record, nor for a resolver that raises. An exception
     raised by ``binding_store`` itself propagates: it says the store is
     unavailable, which is not a property of the record.
     """
+    _check_trust_on_first_use(resolver, trust_inline_pub)
     if policy == "classical":
         return PQCheck(
             True, present, PQ_NOT_CHECKED, "policy-classical", "policy 'classical' ignores the post-quantum container"
@@ -371,14 +510,16 @@ def check(
     if present and container is None:
         return PQCheck(False, True, PQ_FAILED, "malformed-container", "container must be a JSON object")
 
-    def run(write_pin: bool) -> tuple[PQCheck, Sequence[Any]]:
+    enrolled: set[tuple[str, str]] = set()
+
+    def run(write_pin: bool, trust_inline_pub: bool) -> tuple[PQCheck, Sequence[Any]]:
         try:
             result = verify_hybrid(
                 container if present else None,
                 canonical_for,
                 classical_ok=True,
                 policy=policy,
-                resolver=_resolver_for_issuer(resolver, subject),
+                resolver=_resolver_for_issuer(resolver, subject, enrolled),
                 binding_store=binding_store,
                 subject=subject if binding_store is not None else None,
                 trust_inline_pub=trust_inline_pub,
@@ -398,13 +539,24 @@ def check(
         )
         entries = tuple(result.entries)
         if resolver is not None and not trust_inline_pub:
-            checked = _distrust_inline(checked, entries)
+            checked = _distrust_inline(checked, entries, enrolled=bool(enrolled))
         return checked, entries
 
     # Decide without writing anything. A pin, if one is due, is written by a
     # second call below, so that this module, not the profile implementation,
-    # decides which keys may be pinned.
-    checked, entries = run(False)
+    # decides which keys may be pinned. Trust on first use is for a sweeper the
+    # verifier has no record of: when the resolver said it holds keys for this
+    # one, the record is decided as without the switch.
+    checked, entries = run(False, trust_inline_pub)
+    if trust_inline_pub and enrolled:
+        trust_inline_pub = False
+        checked, entries = run(False, False)
+        if checked.reason == "key-untrusted" and "holds other keys" not in checked.detail:
+            checked = replace(
+                checked,
+                detail=f"{checked.detail}; the key resolver holds other keys for this sweeper "
+                "(pq_trust_inline_pub does not apply to it)",
+            )
     if not (pin_new and binding_store is not None and checked.accepted and not checked.pin_required):
         return checked
     if not _pinnable(entries, trust_inline_pub=trust_inline_pub):
@@ -418,7 +570,7 @@ def check(
                 "for this one (pq_trust_inline_pub=True pins it: trust on first use)"
             ),
         )
-    pinned, _ = run(True)
+    pinned, _ = run(True, trust_inline_pub)
     return pinned
 
 
@@ -426,7 +578,7 @@ def _is(value: Any, expected: str) -> bool:
     return value is not None and str(value) == expected
 
 
-def _distrust_inline(checked: PQCheck, entries: Sequence[Any]) -> PQCheck:
+def _distrust_inline(checked: PQCheck, entries: Sequence[Any], *, enrolled: bool = False) -> PQCheck:
     """Apply "an unknown key is not an inline key" (SPEC §13.3) for a verifier
     that supplied a key resolver and did not pass ``pq_trust_inline_pub``.
 
@@ -452,8 +604,12 @@ def _distrust_inline(checked: PQCheck, entries: Sequence[Any]) -> PQCheck:
         reason="key-untrusted",
         detail=(
             "the ML-DSA signature verifies only under the record's own 'pub', and the key resolver "
-            "holds no key for this sweeper and kid, so the post-quantum signature is not trusted "
-            "(the record rests on its Ed25519 signature)"
+            + (
+                "holds other keys for this sweeper (pq_trust_inline_pub does not apply to it)"
+                if enrolled
+                else "holds no key for this sweeper and kid"
+            )
+            + ", so the post-quantum signature is not trusted (the record rests on its Ed25519 signature)"
         ),
         key_source=PQ_KEY_INLINE,
     )

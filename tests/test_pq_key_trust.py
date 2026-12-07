@@ -30,6 +30,7 @@ from pq_support import (
     ed_key,
     kid_of,
     pq_signer,
+    pub_of,
     require_pq,
     resolver_by_kid,
     resolver_for,
@@ -37,7 +38,7 @@ from pq_support import (
     sweep,
 )
 
-from sm_divergence import build_corroboration_record, check_corroboration_record
+from sm_divergence import build_corroboration_record, check_corroboration_record, pq_issuer_key_resolver
 
 POLICIES = ("auto", "pq-required")
 
@@ -101,15 +102,33 @@ def test_an_attackers_own_key_in_pub_is_never_verified(include_pub: bool) -> Non
 
 
 def test_trust_inline_pub_is_the_explicit_way_to_count_an_unknown_key() -> None:
-    key = ed_key()
+    key, other = ed_key(), ed_key()
     known, unknown = pq_signer(), pq_signer()
-    resolver = resolver_by_kid((did_of(key), known))
     record = record_of(key, unknown)
+    # A resolver that is not marked issuer-aware cannot say whether the sweeper is
+    # enrolled, so trust on first use with it is refused outright.
+    with pytest.raises(ValueError, match="pq_issuer_key_resolver"):
+        check_corroboration_record(
+            record, pq_policy="auto", pq_key_resolver=resolver_by_kid((did_of(key), known)), pq_trust_inline_pub=True
+        )
+    # An issuer-aware resolver that lists the sweeper refuses the record's own key.
+    enrolled = pq_issuer_key_resolver({did_of(key): [pub_of(known)]})
+    # One that does not list it leaves the sweeper to trust on first use.
+    elsewhere = pq_issuer_key_resolver({did_of(other): [pub_of(known)]})
     for policy in POLICIES:
         result = check_corroboration_record(
-            record, pq_policy=policy, pq_key_resolver=resolver, pq_trust_inline_pub=True
+            record, pq_policy=policy, pq_key_resolver=enrolled, pq_trust_inline_pub=True
+        )
+        assert (result.ok, result.pq_status, result.pq_reason) == (
+            policy == "auto",
+            "not-checked",
+            "key-untrusted",
+        ), policy
+        result = check_corroboration_record(
+            record, pq_policy=policy, pq_key_resolver=elsewhere, pq_trust_inline_pub=True
         )
         assert result.ok and (result.pq_status, result.pq_key_source) == ("verified", "inline"), policy
+        assert result.pq_verified is None  # an inline-only key is never "verified by a trusted key"
 
 
 def test_without_a_resolver_auto_still_reports_an_inline_key_as_such() -> None:
@@ -174,9 +193,9 @@ def test_with_a_resolver_only_the_resolvers_key_is_pinned() -> None:
 
 @pytest.mark.parametrize("policy", POLICIES)
 def test_trust_inline_pub_pins_an_unknown_key_only_when_asked(policy: str) -> None:
-    key = ed_key()
+    key, other = ed_key(), ed_key()
     known, unknown = pq_signer(), pq_signer()
-    resolver = resolver_by_kid((did_of(key), known))
+    resolver = pq_issuer_key_resolver({did_of(other): [pub_of(known)]})  # knows nothing of this sweeper
     record = record_of(key, unknown)
     pins = store()
     kwargs: dict[str, Any] = {"pq_policy": policy, "pq_key_resolver": resolver, "pq_binding_store": pins}
@@ -185,6 +204,24 @@ def test_trust_inline_pub_pins_an_unknown_key_only_when_asked(policy: str) -> No
     result = check_corroboration_record(record, pq_pin_new=True, pq_trust_inline_pub=True, **kwargs)
     pinned = pins.get(did_of(key))
     assert result.ok and pinned is not None and pinned.kid == kid_of(unknown)
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_trust_inline_pub_never_pins_over_an_enrolled_sweeper(policy: str) -> None:
+    key = ed_key()
+    known, unknown = pq_signer(), pq_signer()
+    resolver = pq_issuer_key_resolver({did_of(key): [pub_of(known)]})
+    pins = store()
+    result = check_corroboration_record(
+        record_of(key, unknown),
+        pq_policy=policy,
+        pq_key_resolver=resolver,
+        pq_binding_store=pins,
+        pq_pin_new=True,
+        pq_trust_inline_pub=True,
+    )
+    assert result.pq_reason == "key-untrusted" and "holds other keys" in result.pq_detail
+    assert pins.get(did_of(key)) is None
 
 
 # --- several keys ---------------------------------------------------------------
