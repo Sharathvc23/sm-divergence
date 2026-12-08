@@ -70,6 +70,14 @@ RFC 9162, RFC 9052, UTS #46) by running code.
 - `COSE_ED25519` (`-19`, RFC 9864) is named in `COSE_ALG_NAMES`, so a receipt that
   uses it is refused as `alg-not-allowed` with its name, not `alg-unknown`. Only
   ES256 is accepted, as before.
+- **The live two-hop index example is renamed** to
+  `examples/live_two_hop_index_sweep.py`, with its transcript at
+  `examples/live_two_hop_index_sweep.OUTPUT.md`. It no longer hard-codes a testbed:
+  the index, registry and independent-registry base URLs come from `--index`,
+  `--registry` and `--independent` or the `SM_DIVERGENCE_INDEX_URL`,
+  `SM_DIVERGENCE_REGISTRY_URL` and `SM_DIVERGENCE_INDEPENDENT_URL` environment
+  variables. The transcript's hostnames and service names are replaced with neutral
+  placeholders; its results are unchanged. The library is unchanged.
 
 ## [0.15.1] — 2026-12-07
 
