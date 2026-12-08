@@ -147,12 +147,12 @@ async def test_injected_adapter_can_contribute_a_did() -> None:
 
 def test_label_defaults_to_ans_url_and_is_overridable() -> None:
     assert AnsV2Resolver("https://ans.example/").label == "https://ans.example"
-    assert AnsV2Resolver("https://ans.example", label="godaddy-ans").label == "godaddy-ans"
+    assert AnsV2Resolver("https://ans.example", label="registry-ans").label == "registry-ans"
 
 
 def test_vantage_is_exposed_for_split_horizon_detection() -> None:
     # Two instances, same label + different vantage → the Corroborator attributes
     # a disagreement to source_equivocation (split-horizon), not cross-source.
-    r = AnsV2Resolver("https://ans.example", label="godaddy-ans", vantage="us-east")
-    assert r.label == "godaddy-ans"
+    r = AnsV2Resolver("https://ans.example", label="registry-ans", vantage="us-east")
+    assert r.label == "registry-ans"
     assert r.vantage == "us-east"

@@ -1,4 +1,4 @@
-"""NANDA Index v2 resolver — the two-hop resolve, and every claim-state edge."""
+"""Two-hop index resolver (v2 API) — the two-hop resolve, and every claim-state edge."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ REG = "https://reg.example"
 
 
 def _resolve_body(*, identifier: str | None = "abc", index_record: dict[str, Any] | None) -> dict[str, Any]:
-    """The real NANDA Index v2 `/api/v1/resolve` shape: `registry_url` lives
+    """The real two-hop index v2 `/api/v1/resolve` shape: `registry_url` lives
     nested inside `index_record`, never at the top level (verified against
     the server's own `ResolveResponse`/`IndexRecord` TypeScript types)."""
     body: dict[str, Any] = {"locator": "urn:ai:agent:x"}
@@ -81,7 +81,7 @@ async def test_hop1_missing_registry_url_is_error() -> None:
 
 @pytest.mark.asyncio
 async def test_hop1_null_registry_url_is_error() -> None:
-    # registry_url is `string | null` in the real schema — null for e.g. DNS-AID
+    # registry_url is `string | null` in the real schema — null for e.g. DNS-only
     # orgs, which this resolver's registry-fetch hop2 cannot follow. Documents
     # a known scope boundary rather than silently mishandling it.
     handler = _two_hop(resolve=httpx.Response(200, json=_resolve_body(index_record={"registry_url": None})))

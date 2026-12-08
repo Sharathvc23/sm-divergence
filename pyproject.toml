@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Sharath (Stellarminds)" }]
-keywords = ["ai-agents", "nanda", "registry", "discovery", "federation", "accountability"]
+keywords = ["ai-agents", "registry", "discovery", "federation", "accountability"]
 dependencies = [
     "httpx>=0.24",
     # IDNA 2008 / UTS #46 host names (endpoint normalization, DNS owner names).

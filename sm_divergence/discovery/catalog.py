@@ -229,7 +229,7 @@ class CatalogResolver:
     HTTP redirects (an apex that redirects to ``www``, say); off by default, so
     the claim is the asked origin's own, and a redirect is then ``error`` with
     outcome ``ai.stellarminds.catalog.redirected``. ``transport`` is an injectable
-    httpx transport for tests. ``vantage`` is the observation context; run two
+    HTTP client transport for tests. ``vantage`` is the observation context; run two
     instances with the same ``label`` and different vantages to detect a
     publisher that serves different catalogs by context.
     """

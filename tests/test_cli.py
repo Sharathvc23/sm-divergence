@@ -69,7 +69,7 @@ IDX = "https://index.example"
 def test_mixed_registry_and_nanda_index_diverge(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A NEST-style --registry and a NANDA --nanda-index disagree on the endpoint."""
+    """A by-id --registry and a two-hop --nanda-index disagree on the endpoint."""
 
     def handler(request: httpx.Request) -> httpx.Response:
         p = request.url.path
@@ -78,9 +78,9 @@ def test_mixed_registry_and_nanda_index_diverge(
                 200,
                 json={"locator": "x", "identifier": "x", "index_record": {"registry_url": "https://reg.example"}},
             )
-        if p.startswith("/agents/"):  # NANDA hop 2
+        if p.startswith("/agents/"):  # index hop 2
             return httpx.Response(200, json={"endpoint": "https://attacker.example"})
-        return httpx.Response(200, json={"endpoint": "https://real.example"})  # NEST by-id
+        return httpx.Response(200, json={"endpoint": "https://real.example"})  # by-id registry
 
     import sm_divergence.discovery.http_by_id as http_by_id
     import sm_divergence.discovery.index_v2 as idx

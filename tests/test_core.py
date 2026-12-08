@@ -57,7 +57,7 @@ def test_diff_is_generic_over_view_type() -> None:
 
 @pytest.mark.asyncio
 async def test_corroborator_drives_any_resolver_type() -> None:
-    """A NANDA-style thin adapter needs only: a label, a resolve() returning a
+    """A thin registry adapter needs only: a label, a resolve() returning a
     view, and the core Corroborator — no discovery internals."""
     a = FakeResolver("src-a", {"x": ("present", KeyView(key="did:key:zAAA"))})
     b = FakeResolver("src-b", {"x": ("present", KeyView(key="did:key:zBBB"))})

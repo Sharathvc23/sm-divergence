@@ -1,9 +1,9 @@
 // Ed25519 signature verification in plain JavaScript (RFC 8032, section 5.1.7).
 //
-// This is the fallback for runtimes whose WebCrypto has no Ed25519 (older Safari,
-// some embedded engines). It only verifies — there is no signing here — and it uses
+// This is the fallback for runtimes whose Web Cryptography API has no Ed25519 (older
+// browsers, some embedded engines). It only verifies — there is no signing here — and it uses
 // BigInt field arithmetic, so it is small and readable rather than fast: a single
-// verification takes a few milliseconds. SHA-512 comes from WebCrypto, which every
+// verification takes a few milliseconds. SHA-512 comes from the Web Cryptography API, which every
 // runtime has.
 
 const P = 2n ** 255n - 19n;

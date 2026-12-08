@@ -1,7 +1,7 @@
 """Signed portable-identity self-description — the agent asserts who it is.
 
-Corroboration across differently-named sources needs to know that ``NEST:x``,
-``NANDA:urn:…:x`` and ``did:web:acme.org`` are the same agent (draft §8's
+Corroboration across differently-named sources needs to know that ``registry:x``,
+``index:urn:…:x`` and ``did:web:acme.org`` are the same agent (draft §8's
 *identity correspondence*). The library cannot infer that; today a caller
 supplies the mapping (``locator_for`` / ``did_for``), which is configuration to
 be *trusted*. A self-description moves the mapping INSIDE the identity: the agent
@@ -20,7 +20,7 @@ other member)::
       "version": "self-description/0.1",
       "subject": "did:key:z6Mk…",
       "seq": 7,
-      "aliases":   { "nest": "x", "nanda": "urn:ai:…:x", "web": "did:web:acme.org" },
+      "aliases":   { "registry": "x", "index": "urn:ai:…:x", "web": "did:web:acme.org" },
       "endpoints": [ "https://…/agents/x", "https://…" ],
       "signature": "<base64 Ed25519 over the JCS of all other members>"
     }
@@ -61,7 +61,7 @@ class SelfDescription:
     endpoints: tuple[str, ...]
 
     def alias(self, namespace: str) -> str | None:
-        """The agent's signed name in ``namespace`` (e.g. ``nest``, ``nanda``, ``web``)."""
+        """The agent's signed name in ``namespace`` (e.g. ``registry``, ``index``, ``web``)."""
         return self.aliases.get(namespace)
 
     def content_key(self) -> str:

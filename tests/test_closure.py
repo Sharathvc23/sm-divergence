@@ -62,7 +62,7 @@ def test_binds_by_key() -> None:
 
 @pytest.mark.asyncio
 async def test_bound_record_passes_through() -> None:
-    inner = _CannedResolver("nest", "present", RecordView(endpoint="https://real", did=DID))
+    inner = _CannedResolver("byid", "present", RecordView(endpoint="https://real", did=DID))
     wrapped: AliasClosureResolver[RecordView] = AliasClosureResolver(inner, _expect, binds_by_did)
     assert await wrapped.resolve("acme") == ("present", RecordView(endpoint="https://real", did=DID))
 
@@ -73,14 +73,14 @@ async def test_non_binding_record_becomes_no_claim() -> None:
     fetched the victim's record (bound to the VICTIM's did). It must contribute
     no claim — never a divergence against the victim."""
     victim = RecordView(endpoint="https://victim", did="did:key:zVICTIM")
-    inner = _CannedResolver("nest", "present", victim)
+    inner = _CannedResolver("byid", "present", victim)
     wrapped: AliasClosureResolver[RecordView] = AliasClosureResolver(inner, _expect, binds_by_did)
     assert await wrapped.resolve("acme") == ("error", None)
 
 
 @pytest.mark.asyncio
 async def test_no_expected_did_is_no_claim() -> None:
-    inner = _CannedResolver("nest", "present", RecordView(endpoint="https://x", did=DID))
+    inner = _CannedResolver("byid", "present", RecordView(endpoint="https://x", did=DID))
     wrapped: AliasClosureResolver[RecordView] = AliasClosureResolver(inner, lambda a: None, binds_by_did)
     assert await wrapped.resolve("acme") == ("error", None)
 
@@ -88,7 +88,7 @@ async def test_no_expected_did_is_no_claim() -> None:
 @pytest.mark.asyncio
 async def test_absent_and_error_pass_through_unchanged() -> None:
     for status in ("absent", "error"):
-        inner = _CannedResolver("nest", status, None)
+        inner = _CannedResolver("byid", status, None)
         wrapped: AliasClosureResolver[RecordView] = AliasClosureResolver(inner, _expect, binds_by_did)
         assert await wrapped.resolve("acme") == (status, None)
 

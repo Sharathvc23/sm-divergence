@@ -12,7 +12,7 @@ and a middleman can lie:
 - **omit** — hide an agent that is actually registered,
 - **equivocate** — tell different clients different things.
 
-A self-certifying artifact (a signed AgentFacts-style record, a `did:key`)
+A self-certifying artifact (a signed agent-facts record, a `did:key`)
 defeats tampering — it can't be altered without breaking its signature. But *no
 signature can prove what a source chose **not** to serve.* Omission and
 equivocation are invisible to a single source.
@@ -71,9 +71,9 @@ when you use it.
 
 ## Where it fits
 
-A **DNS/CA-pillar** primitive in the [Project NANDA](https://projectnanda.org)
-four-pillar model (DNS / CA / Orchestration / Attestation): it protects the
-integrity of *discovery and identity resolution themselves*. NANDA's discovery is
+A **DNS/CA-pillar** primitive in the four-pillar model of the Internet of Agents
+(DNS / CA / Orchestration / Attestation): it protects the
+integrity of *discovery and identity resolution themselves*. Federated agent discovery is
 multi-source **by design** — a lean Index delegating to a quilt of registries —
 and corroboration is only *possible* because of it: the redundancy built for
 resilience doubles as an integrity check. This library turns that latent property
@@ -83,7 +83,7 @@ federated registry that is not merely decentralized but *auditable*.
 ## Install
 
 ```bash
-pip install sm-divergence                 # omission + endpoint/key checks (httpx only)
+pip install sm-divergence                 # omission + endpoint/key checks (one HTTP client)
 pip install "sm-divergence[attestation]"  # + verified-DID checks (Ed25519/did:key)
 pip install "sm-divergence[dns]"          # + a DNS zone as a source (SVCB / TXT)
 pip install "sm-divergence[ans]"          # + a registration log, with receipt verification
@@ -241,7 +241,7 @@ Exit **0** when the sources agree, **2** when any divergence is found (so a cron
 or CI step fails loudly), **1** on a usage error. `--resolution-registry URL` is
 a Resolution Registry implementing the `known-subject-resolution-03` profile
 (`POST /resolve`; `--identity-type` sets the Subject Identity type, default
-`agent-name`); `--registry URL` a NEST-style by-id registry; `--nanda-index URL`
+`agent-name`); `--registry URL` a by-id registry (`GET /api/agents/{id}`); `--nanda-index URL`
 the legacy two-hop Index. They mix freely. Add `--json` for machine output,
 `--attestation` to also compare verified DIDs.
 
@@ -275,7 +275,7 @@ sm-resolver  (dependency)  the source-agnostic kernel — Resolver[T], the View
                            contract, Claim, diff_claims, Corroborator, SweepResult
 sm_divergence/
   discovery/   registry-integrity layer — RecordView + KnownSubjectResolver
-               + HttpByIdResolver (NEST) + NandaIndexV2Resolver + AnsV2Resolver
+               + HttpByIdResolver (by-id) + NandaIndexV2Resolver + AnsV2Resolver
                + AnsLogResolver (a registration log's public badge)
                + CatalogResolver (a published AI Catalog document)
                + DnsSvcbResolver / DnsTxtResolver (a DNS zone as a source)
@@ -297,7 +297,7 @@ from sm_divergence import DivergenceDetector, HttpByIdResolver, NandaIndexV2Reso
 
 await DivergenceDetector(
     [
-        HttpByIdResolver("https://nest.example"),  # GET /api/agents/{id}
+        HttpByIdResolver("https://registry.example"),  # GET /api/agents/{id}
         NandaIndexV2Resolver("https://index.example"),  # two-hop resolve → record
     ]
 ).check(["agent-1"])
@@ -490,7 +490,7 @@ from sm_divergence import (
 # the agent signs (bumping seq on every re-issue), with its did:key's private key.
 # The bundle is the draft §8 shape: {version, subject, seq, aliases, endpoints, signature}.
 bundle = build_self_description(
-    aliases={"web": "did:web:acme.org", "nanda": "urn:ai:…:acme"},
+    aliases={"web": "did:web:acme.org", "index": "urn:ai:…:acme"},
     endpoints=["https://acme.example/agents/acme"],
     private_key=agent_ed25519_private_bytes,
     seq=5,
@@ -529,7 +529,7 @@ DivergenceDetector(registries, adapter=signed_record_adapter())
 
 | Package | Role |
 | --- | --- |
-| [`sm-bridge`](https://github.com/Sharathvc23/sm-bridge) | NANDA-compatible registry endpoints + Quilt-style deltas — *produces* the multi-source surface this corroborates across. |
+| [`sm-bridge`](https://github.com/Sharathvc23/sm-bridge) | Registry endpoints + Quilt-style deltas — *produces* the multi-source surface this corroborates across. |
 | [`sm-chapter`](https://github.com/Sharathvc23/sm-chapter) | Minimal registry/discovery server — a natural *consumer* that runs a divergence check each cycle. |
 | [`sm-conformance`](https://github.com/Sharathvc23/sm-conformance) | The shared Ed25519 / JCS signing convention this library's optional DID check verifies. |
 
@@ -547,5 +547,4 @@ make ci-local   # uv: sync → ruff → format → mypy --strict → pytest
 
 *First published: 2026-07-04 | Last modified: 2026-10-30*
 
-*Published by [Stellarminds.ai](https://stellarminds.ai) under the MIT licence.
-Aligned with [Project NANDA](https://projectnanda.org) standards.*
+*Published by [Stellarminds.ai](https://stellarminds.ai) under the MIT licence.*

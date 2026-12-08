@@ -26,9 +26,9 @@ RFC 9162, RFC 9052, UTS #46) by running code.
   Dot-segment removal now follows RFC 3986 §5.2.4 as written, IPv6 literals keep
   their brackets, and host names use IDNA 2008 (UTS #46, non-transitional).
 - **DNS owner names use IDNA 2008** (`normalize_owner`), for the same reason: under
-  IDNA 2003 a name with `ß` or a final sigma was queried as another domain. `idna`
-  (already required by `httpx`) is now a named dependency, with a floor of
-  `idna>=3.7`: earlier releases encode some inputs very slowly (CVE-2024-3651), and
+  IDNA 2003 a name with `ß` or a final sigma was queried as another domain. The IDNA
+  library (already required by the HTTP client) is now a named dependency, with a floor of
+  `>=3.7`: earlier releases encode some inputs very slowly (CVE-2024-3651), and
   these host names come from sources the sweeper does not control.
 - **`normalize_endpoint` no longer raises on a bad port.** A non-numeric or
   out-of-range port (`https://h:abc/`, `https://h:99999/`) raised `ValueError`
@@ -198,7 +198,7 @@ signature is verified.
   post-quantum signature in this release (SPEC §13.3).
 - The Ed25519 / `did:key` helpers in `_signing` stay where they are. Moving them
   onto the `pq` extra's dependency would change behaviour and raise the
-  `cryptography` floor of the `attestation` extra.
+  cryptography-library floor of the `attestation` extra.
 - The demo issues and verifies exactly as before.
 
 ## [0.14.0] — 2026-12-02
@@ -228,7 +228,7 @@ signature is verified.
   upgrade lag into a finding, which is the mistake the supersession rule exists
   to prevent for sequences.
 
-- `demo/`: a live demo site (Starlette) with eight stories run against four
+- `demo/`: a live demo site with eight stories run against four
   fictional sources built per run — a zone over DNS-over-HTTPS, a registry, a
   log issuing signed receipts, a catalog — plus an in-browser verifier for the
   Corroboration Record, a `Dockerfile` and `railway.json`. New `site` extra.
@@ -265,7 +265,7 @@ with the same rule that anything short of a readable answer is `error`, never
 - **`DnspythonQuery`** — the default DNS network path, behind an injectable
   `DnsQuery` seam. Tested over the wire against a loopback server.
 - **`dns` extra** (`dnspython>=2.6`), imported only when a default DNS query is
-  built. A base install and every other resolver stay `httpx`-only.
+  built. A base install and every other resolver need only the HTTP client.
 - **`normalize_digest`** and the `digest-normalization/0.1` profile.
 - **`AnsLogResolver`** (`discovery/ans_log.py`) — a transparency log's public
   badge route (`GET {log}/v1/agents/{agentId}`, no credential) as a source. The
@@ -566,8 +566,8 @@ kernel.
 - **Discovery layer** (`sm_divergence.discovery`) — corroborate registries about an
   agent: `omission` (present on one, positively absent on another), `endpoint`
   (unsigned endpoint disagreement), and `did` (verified-attestation key
-  disagreement). `HttpByIdResolver` for NEST-style `GET /api/agents/{id}`,
-  `NandaIndexV2Resolver` for the NANDA Index two-hop resolve, mixed freely in one
+  disagreement). `HttpByIdResolver` for by-id `GET /api/agents/{id}` registries,
+  `NandaIndexV2Resolver` for a two-hop index resolve, mixed freely in one
   `DivergenceDetector`; `signed_record_adapter` (optional `attestation` extra)
   supplies verified DIDs. An unreachable source is excluded — a timeout is not a
   claim.

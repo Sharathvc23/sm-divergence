@@ -1,6 +1,6 @@
 # Corroboration for Accountable Discovery — Whitepaper
 
-*Personal research contribution by [Stellarminds.ai](https://stellarminds.ai), aligned with [Project NANDA](https://projectnanda.org) standards.*
+*Personal research contribution by [Stellarminds.ai](https://stellarminds.ai).*
 
 > The procedure described here is specified normatively in the IETF draft
 > [*Multi-Source Corroboration for AI Agent Discovery*](https://datatracker.ietf.org/doc/draft-chandra-agent-registry-corroboration/)
@@ -117,8 +117,8 @@ Corroboration factors into three pieces, and only the first is format-specific:
   learns what layer it is serving.
 
 Because the diff operates on normalized views, it is untouched by format
-heterogeneity: a claim from a NEST-style registry and a claim from a two-hop
-Index are compared identically once each is a view. This is what lets sources of
+heterogeneity: a claim from a by-id registry and a claim from a two-hop
+index are compared identically once each is a view. This is what lets sources of
 *different formats* be corroborated in one run, and what lets the *same* diff
 serve a completely different layer.
 
@@ -136,7 +136,7 @@ Each layer supplies its own view and its thin resolvers; nothing else changes.
       ▼                      ▼                       ▼                     ▼
   IDENTITY               DISCOVERY               CAPABILITY            EVIDENCE
   did:key/web/uni        registries              agent-facts /         receipts /
-      │                  (NEST · Index)          cards / manifests     credentials
+      │                  (by-id · index)         cards / manifests     credentials
       ▼                      ▼                       ▼                     ▼
   DidView{key}          RecordView{endpoint,did}  (view)                (view)
       └──────────────────────┴──────── diff ───────┴─────────────────────┘
@@ -148,7 +148,7 @@ Each layer supplies its own view and its thin resolvers; nothing else changes.
 Two layers run on the kernel today:
 
 - **Discovery** — `RecordView{endpoint, did}`, with a by-id registry resolver
-  (NEST) and the NANDA Index two-hop resolver. Catches a registry that omits an
+  and a two-hop index resolver. Catches a registry that omits an
   agent, serves a tampered endpoint, or (via verified attestation) binds a
   different DID.
 - **Identity** — `DidView{key}`, with `did:key` (resolved offline — the
@@ -245,17 +245,17 @@ corroborated can serve the corroborator the declared answer and everyone else
 something else — and it is the same residual as single-source first contact (§8),
 with the same eventual answer.
 
-## 7. NANDA alignment
+## 7. Internet of Agents alignment
 
-Project NANDA organizes the internet of agents into four pillars — **DNS**
+The internet of agents is commonly organized into four pillars — **DNS**
 (discovery), **CA** (identity), **Orchestration**, **Attestation**.
 Corroboration is a DNS-and-CA-pillar primitive: it protects the integrity of
 *discovery and identity resolution themselves*.
 
-The alignment is more than a label. NANDA's discovery layer is multi-source *by
-design* — a lean Index that delegates to a quilt of registries rather than a
+The alignment is more than a label. A federated discovery layer is multi-source *by
+design* — a lean index that delegates to a quilt of registries rather than a
 single directory — and corroboration is only *possible* because of it. The
-redundancy NANDA builds for resilience doubles as an integrity check: the same
+redundancy built for resilience doubles as an integrity check: the same
 quilt that removes the single point of failure removes the single point of
 *trust*. `sm-divergence` turns that latent property into an active one, and is a
 concrete mechanism behind **accountable discovery** — the claim that a federated

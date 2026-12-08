@@ -15,7 +15,7 @@ a plain endpoint comparison would collapse into one "divergence":
   unrelated sequence: no finding at all, because sequences only count within one
   authority scope and the issuer is provenance, not a compared field.
 
-Network-free, via an injected httpx transport per registry.
+Network-free, via an injected HTTP client transport per registry.
 
 Run:  python examples/known_subject_sweep.py
 """

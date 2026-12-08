@@ -37,7 +37,7 @@ async def test_http_resolver_absent_and_error() -> None:
 
 def test_label_defaults_to_url_and_is_overridable() -> None:
     assert HttpByIdResolver("https://a.example/").label == "https://a.example"
-    assert HttpByIdResolver("https://a.example", label="nest").label == "nest"
+    assert HttpByIdResolver("https://a.example", label="byid").label == "byid"
 
 
 def test_resolver_types_expose_the_protocol_surface() -> None:
@@ -61,12 +61,12 @@ async def test_detector_dedupes_by_label() -> None:
 
 @pytest.mark.asyncio
 async def test_mixed_resolver_types_diverge() -> None:
-    """A NEST-style by-id resolver and a NANDA Index resolver, compared uniformly."""
+    """A by-id resolver and a two-hop index resolver, compared uniformly."""
 
-    def nest(request: httpx.Request) -> httpx.Response:
+    def byid(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"endpoint": "https://real.example"})
 
-    def nanda(request: httpx.Request) -> httpx.Response:
+    def index(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/v1/resolve":
             return httpx.Response(
                 200,
@@ -76,12 +76,12 @@ async def test_mixed_resolver_types_diverge() -> None:
 
     det = DivergenceDetector(
         [
-            HttpByIdResolver("https://nest.example", transport=_transport(nest), label="nest"),
-            NandaIndexV2Resolver("https://index.example", transport=_transport(nanda), label="nanda"),
+            HttpByIdResolver("https://registry.example", transport=_transport(byid), label="byid"),
+            NandaIndexV2Resolver("https://index.example", transport=_transport(index), label="index"),
         ]
     )
     results = await det.check(["x"])
     found = [f for r in results for f in r.findings]
     assert [f.kind for f in found] == ["endpoint"]
     # RFC 3986-normalized (empty path → "/")
-    assert found[0].detail["values"] == {"nanda": "https://attacker.example/", "nest": "https://real.example/"}
+    assert found[0].detail["values"] == {"index": "https://attacker.example/", "byid": "https://real.example/"}
