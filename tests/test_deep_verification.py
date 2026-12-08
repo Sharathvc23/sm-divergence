@@ -77,7 +77,7 @@ def test_a_record_under_a_small_order_did_key_does_not_verify() -> None:
         "version": SELF_DESCRIPTION_VERSION,
         "subject": _signing.did_key_from_pubkey(NEUTRAL),
         "seq": 1,
-        "aliases": {"NEST": "x"},
+        "aliases": {"REGISTRY": "x"},
         "endpoints": [],
         "signature": CONSTANT_SIGNATURE,
     }

@@ -1,8 +1,8 @@
 """Shared Ed25519 / ``did:key`` / JCS primitives — the self-certifying substrate.
 
 Used by the discovery layer's verified-DID adapter and the identity layer's
-self-description. Behind the ``attestation`` extra (``cryptography``, ``base58``,
-``jcs``); every function raises a clear error if the extra is absent, so the base
+self-description. Behind the ``attestation`` extra (Ed25519, base58 and JCS
+libraries); every function raises a clear error if the extra is absent, so the base
 install still runs the crypto-free checks (omission, endpoint, multibase key).
 
 A ``did:key`` *is* the public key, so everything here verifies offline — no

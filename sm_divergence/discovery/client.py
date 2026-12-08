@@ -2,7 +2,7 @@
 
 The HTTP path and the record→RecordView mapping are both injectable, so this
 works against any registry that answers a by-id query. The default targets the
-common NEST-style ``GET /api/agents/{id}`` returning JSON with a top-level
+common by-id ``GET /api/agents/{id}`` returning JSON with a top-level
 ``endpoint``.
 """
 

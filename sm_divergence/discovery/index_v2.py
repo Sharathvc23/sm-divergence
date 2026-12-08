@@ -5,11 +5,11 @@ registry — the two-hop "index points, registry proves" topology is exactly wha
 that profile forbids (no inter-registry forwarding; a target MUST NOT be a
 generic Resolution Registry). Under it an index is one registry among several.
 
-NandaIndexV2Resolver — a THIN adapter for the NANDA Index v2 two-hop resolve.
+NandaIndexV2Resolver — a THIN adapter for a two-hop index resolve (v2 API).
 
 This is the shape the whole kernel/layer seam exists to enable: a small file
 that maps one registry's protocol onto the ``sm-resolver`` ``Resolver`` contract,
-with no machinery of its own. The NANDA Index is a *pointer* layer, so resolving
+with no machinery of its own. The index is a *pointer* layer, so resolving
 one agent is two hops:
 
     1. GET {index_url}/api/v1/resolve?locator={locator}
@@ -17,17 +17,17 @@ one agent is two hops:
              "index_record": { "registry_url": "...", ... } }
        ``registry_url`` lives nested inside ``index_record`` — never at the
        top level — per the server's own ``ResolveResponse``/``IndexRecord``
-       types. It is also nullable (e.g. DNS-AID orgs have no registry to
+       types. It is also nullable (e.g. organizations published only in DNS have no registry to
        point at); this resolver's hop2 cannot follow a null registry_url,
        so that case is reported as ``"error"``, not silently skipped.
     2. GET {registry_url}{record_path with identifier}
          → the agent record (e.g. an ai-catalog CatalogEntry)
 
-Both hops are performed here and normalized to ``(Status, RecordView)`` — so a
-NANDA-Index claim diffs against a NEST claim with no special-casing downstream.
+Both hops are performed here and normalized to ``(Status, RecordView)`` — so an
+index claim diffs against a by-id registry claim with no special-casing downstream.
 
 **Identity correspondence** is the caller's to define: the same agent is a bare
-id on a NEST-style registry and a URN locator on the Index. ``locator_for`` maps
+id on a by-id registry and a URN locator on the index. ``locator_for`` maps
 the canonical id to the Index's locator (default: the id already *is* the
 locator). See WHITEPAPER §6.
 """
@@ -54,7 +54,7 @@ def identity_locator(agent_id: str) -> str:
 
 
 class NandaIndexV2Resolver:
-    """Resolve a canonical id through a NANDA Index v2 (resolve → registry → record)."""
+    """Resolve a canonical id through a two-hop index, v2 API (resolve → registry → record)."""
 
     def __init__(
         self,

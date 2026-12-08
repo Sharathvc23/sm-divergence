@@ -18,7 +18,7 @@ Layout:
     the ``View`` contract, ``Claim``, ``diff_claims``, ``Corroborator``,
     ``SweepResult``, ``Finding``.
   - ``sm_divergence.discovery`` — the registry-integrity layer: ``RecordView``
-    plus the ``HttpByIdResolver`` (NEST) and ``NandaIndexV2Resolver`` adapters.
+    plus the ``HttpByIdResolver`` (by-id) and ``NandaIndexV2Resolver`` (two-hop index) adapters.
   - ``sm_divergence.record`` — the signed Corroboration Record (draft §9), with
     optional post-quantum (ML-DSA) signatures (``sm_divergence.pq``, SPEC §13.3).
   - ``sm_divergence.algs`` — the signature-algorithm allow-lists of the formats

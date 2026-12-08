@@ -54,7 +54,7 @@ def key_from_did_document(doc: Mapping[str, Any]) -> str | None:
 
 class DidWebResolver:
     """Resolve a canonical agent id's ``did:web`` to its key by fetching the
-    document. ``transport`` is an injectable httpx transport for tests."""
+    document. ``transport`` is an injectable HTTP client transport for tests."""
 
     def __init__(
         self,

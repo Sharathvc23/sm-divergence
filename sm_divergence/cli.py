@@ -6,7 +6,7 @@
         --watch orders@moon-bakery.example
 
 (``--resolution-registry`` is a Resolution Registry implementing the
-``known-subject-resolution-03`` profile; ``--registry`` is a NEST-style by-id
+``known-subject-resolution-03`` profile; ``--registry`` is a by-id
 registry; ``--nanda-index`` the legacy two-hop Index. They mix freely.)
 
 Exit code is 0 when every watched id agrees (or is INSUFFICIENT), 2 when any id
@@ -53,7 +53,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="URL",
-        help="NEST-style by-id registry base URL (repeatable).",
+        help="By-id registry base URL, GET /api/agents/{id} (repeatable).",
     )
     check.add_argument(
         "--resolution-registry",
@@ -76,7 +76,7 @@ def _build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="URL",
-        help="NANDA Index v2 base URL — LEGACY two-hop resolve (repeatable). Watch ids are used as locators.",
+        help="Two-hop index base URL — LEGACY two-hop resolve (repeatable). Watch ids are used as locators.",
     )
     check.add_argument("--watch", action="append", default=[], metavar="ID", help="Agent id to compare (repeatable).")
     check.add_argument(

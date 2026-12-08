@@ -1,6 +1,6 @@
 """The live demo site.
 
-A Starlette app: the landing page, a console where anyone runs a story live and watches the
+An ASGI app: the landing page, a console where anyone runs a story live and watches the
 parties' own log stream in, the latest result of each story, each run's four fictional sources
 served under /runs/<id>/… (the same handlers the library asked), and a lookup that asks a real
 domain's zone through the DNS-over-HTTPS resolvers this deployment is configured with.

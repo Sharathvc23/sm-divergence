@@ -1,9 +1,9 @@
 """Corroborate registries about an agent — a tampered endpoint and an omission.
 
-Three NEST-style registries are asked about the same agent: one serves the real
+Three by-id registries are asked about the same agent: one serves the real
 endpoint, one an attacker's, and one hides the agent entirely. The detector
 reports exactly the endpoint disagreement and the omission — network-free, via an
-injected httpx transport per registry.
+injected HTTP client transport per registry.
 
 Run:  python examples/registry_divergence.py
 """

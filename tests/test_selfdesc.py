@@ -18,8 +18,8 @@ from sm_divergence import (
     verify_self_description,
 )
 
-ALIASES = {"nest": "acme", "nanda": "urn:ai:domain:acme.org:agent:acme", "web": "did:web:acme.org"}
-ENDPOINTS = ["https://acme.example/agents/acme", "https://acme.example/agentfacts.json"]
+ALIASES = {"registry": "acme", "index": "urn:ai:domain:acme.org:agent:acme", "web": "did:web:acme.org"}
+ENDPOINTS = ["https://acme.example/agents/acme", "https://acme.example/agent-facts.json"]
 
 
 def _raw_private() -> bytes:
@@ -42,7 +42,7 @@ def _bundle(private_key: bytes, **kw: Any) -> dict[str, Any]:
 def test_build_verify_roundtrip(signer: bytes) -> None:
     sd = verify_self_description(_bundle(signer))
     assert isinstance(sd, SelfDescription)
-    assert sd.alias("nanda") == "urn:ai:domain:acme.org:agent:acme"
+    assert sd.alias("index") == "urn:ai:domain:acme.org:agent:acme"
     assert sd.alias("web") == "did:web:acme.org"
     assert sd.endpoints == tuple(ENDPOINTS)
     assert sd.alias("unknown") is None
@@ -131,9 +131,9 @@ def test_signed_alias_for_uses_verified_aliases(signer: bytes) -> None:
     agent's SIGNED name per namespace — correspondence proven, not configured."""
     sds = verified_descriptions({"acme": _bundle(signer)})
     web_did_for = signed_alias_for(sds, "web")
-    nanda_locator_for = signed_alias_for(sds, "nanda")
+    index_locator_for = signed_alias_for(sds, "index")
     assert web_did_for("acme") == "did:web:acme.org"
-    assert nanda_locator_for("acme") == "urn:ai:domain:acme.org:agent:acme"
+    assert index_locator_for("acme") == "urn:ai:domain:acme.org:agent:acme"
 
 
 def test_signed_alias_for_falls_back_when_unverified() -> None:

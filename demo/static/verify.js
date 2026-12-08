@@ -7,7 +7,7 @@
 //   2. sweeper is a did:key, which *is* the Ed25519 public key (multicodec 0xed01, base58btc);
 //   3. signature is base64 Ed25519 over the canonical JSON of every member except signature.
 //
-// Ed25519 goes through WebCrypto when the runtime has it and falls back to the bundled
+// Ed25519 goes through the Web Cryptography API when the runtime has it and falls back to the bundled
 // pure-JavaScript verifier otherwise.
 
 import { verify as verifyEd25519Fallback } from "./ed25519.js";
@@ -98,7 +98,7 @@ async function verifyEd25519(signature, message, publicKey, forceFallback) {
       const key = await subtle().importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);
       return await subtle().verify("Ed25519", key, signature, message);
     } catch {
-      /* no Ed25519 in this WebCrypto: the fallback decides */
+      /* no Ed25519 in this Web Cryptography API: the fallback decides */
     }
   }
   return verifyEd25519Fallback(signature, message, publicKey);

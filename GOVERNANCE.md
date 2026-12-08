@@ -4,7 +4,7 @@
 
 | In scope | Out of scope |
 | --- | --- |
-| the claim classification (`present`/`absent`/`error`), the view contract (`comparable()`), the divergence diff (`omission` + per-field: `endpoint`/`did`/`key`/…), and the optional verified-DID extraction | the source itself; the record/document format and its signing (AgentFacts / self-certifying records / DID documents — the *tampering* half); a transparency log or witness network (single-source consistent lying); remediation policy on a finding; and each source's transport/schema (injected by a resolver) |
+| the claim classification (`present`/`absent`/`error`), the view contract (`comparable()`), the divergence diff (`omission` + per-field: `endpoint`/`did`/`key`/…), and the optional verified-DID extraction | the source itself; the record/document format and its signing (agent-facts records / self-certifying records / DID documents — the *tampering* half); a transparency log or witness network (single-source consistent lying); remediation policy on a finding; and each source's transport/schema (injected by a resolver) |
 
 The primitive owns one thing — answering *"do these sources disagree about this
 agent, and how?"* — across any layer (discovery, identity, and future

@@ -1,4 +1,4 @@
-"""HttpByIdResolver — the ``GET {base}/api/agents/{id}`` registry shape (e.g. NEST).
+"""HttpByIdResolver — the ``GET {base}/api/agents/{id}`` registry shape.
 
 The reference discovery resolver: a thin adapter mapping a single-hop by-id HTTP
 registry onto the core ``Resolver`` protocol.
@@ -18,7 +18,7 @@ class HttpByIdResolver:
 
     The record path and the record→view mapping are injectable, so this also
     covers any single-hop by-id HTTP registry. ``transport`` is an injectable
-    httpx transport for tests; ``None`` uses the real network.
+    HTTP client transport for tests; ``None`` uses the real network.
     """
 
     def __init__(

@@ -456,7 +456,7 @@ and withhold its superseded target from the field comparison.
   optional `sha256:` or `sha-256:` prefix (matched case-insensitively), are 64
   hex characters of any case, and base64url or standard base64 of the 32 raw
   bytes, padded or not. Any other value is compared literally, unchanged.
-- **NANDA Index v2 resolver (legacy)** — a two-hop pointer resolve, kept for
+- **Two-hop index resolver (legacy)** — a two-hop pointer resolve, kept for
   registries still exposing it. Under the known-subject profile a registry
   returns a terminal target and never another registry, so an index is one
   registry among several and this shape is not used:
@@ -622,7 +622,7 @@ Rules:
 
 ## 10. Ownership map (what this is *not*)
 
-- **The record/document format and its signing** — the AgentFacts /
+- **The record/document format and its signing** — the agent-facts /
   self-certifying-record / DID-document layer. This procedure verifies (§7) but
   does not define or issue artifacts.
 - **Tampering defense** — closed by self-certifying records, not by this.

@@ -3,8 +3,8 @@
 Supplies the discovery view type (``RecordView``) and the format resolvers
 (``KnownSubjectResolver`` for any registry implementing the registry-assisted
 resolution profile for known subjects — the DAWN-aligned ``POST /resolve``
-binding; ``HttpByIdResolver`` for NEST-style by-id registries;
-``NandaIndexV2Resolver`` for the legacy NANDA Index two-hop resolve;
+binding; ``HttpByIdResolver`` for by-id registries;
+``NandaIndexV2Resolver`` for the legacy two-hop index resolve;
 ``AnsV2Resolver`` for the Agent Name Service one-hop resolve;
 ``AnsLogResolver`` for its public transparency-log badge;
 ``CatalogResolver`` for a published AI Catalog document;

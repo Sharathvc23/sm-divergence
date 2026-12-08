@@ -42,7 +42,7 @@ supersedes the one sealed. And every check is only as good as the
 keys: keys fetched from the log being checked show the log is self-consistent,
 not that it is the log you meant. Pin them out of band.
 
-Needs the ``cose`` extra (``cbor2``, ``cryptography``), imported on first use.
+Needs the ``cose`` extra (a CBOR library and a cryptography library), imported on first use.
 """
 
 from __future__ import annotations

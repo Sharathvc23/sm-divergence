@@ -40,7 +40,7 @@ the recursive resolver did not authenticate are ``error``: no claim.
 the same ``label`` and different ``nameservers`` / ``vantage``; the kernel then
 attributes the disagreement to ``source_equivocation``.
 
-The network path is injectable (``query``); the default uses ``dnspython``,
+The network path is injectable (``query``); the default uses a DNS library,
 installed with the ``dns`` extra and imported only when a default query is built.
 """
 
@@ -544,7 +544,7 @@ class DnsZoneResolver:
         return status, view
 
 
-# --- the default network path (dnspython) -------------------------------------
+# --- the default network path (the DNS library) -------------------------------
 
 
 def _require_dnspython() -> None:
@@ -555,7 +555,7 @@ def _require_dnspython() -> None:
 
 
 def svcb_row_from_rdata(rdata: Any) -> SvcbRow:
-    """Reduce a dnspython SVCB rdata to an ``SvcbRow``. Raises on an unreadable value."""
+    """Reduce the DNS library's SVCB rdata to an ``SvcbRow``. Raises on an unreadable value."""
     alpn: tuple[str, ...] = ()
     port: int | None = None
     mandatory: tuple[int, ...] = ()
@@ -584,7 +584,7 @@ def svcb_row_from_rdata(rdata: Any) -> SvcbRow:
 
 
 def txt_row_from_rdata(rdata: Any) -> str:
-    """Join the character-strings of a dnspython TXT rdata into one value."""
+    """Join the character-strings of the DNS library's TXT rdata into one value."""
     return b"".join(bytes(part) for part in rdata.strings).decode("utf-8")
 
 
@@ -613,7 +613,7 @@ def txt_rows_from_text(*records: str) -> tuple[str, ...]:
 
 
 class DnspythonQuery:
-    """The default ``DnsQuery``: a recursive lookup through ``dnspython``.
+    """The default ``DnsQuery``: a recursive lookup through the DNS library.
 
     ``nameservers`` are the recursive resolvers to ask, on ``port``; ``None``
     reads the system configuration. The query sets the AD bit, so a validating resolver

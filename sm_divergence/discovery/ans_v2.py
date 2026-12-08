@@ -7,10 +7,10 @@ ANS is itself the registry: an agent resolves in ONE hop,
 (contrast ``NandaIndexV2Resolver``'s TWO hops, where the Index is only a pointer
 to a registry). This resolver maps that one hop onto the ``sm-resolver``
 ``Resolver`` contract, normalizing to ``(Status, RecordView)`` — so an ANS claim
-diffs against a NANDA-Index or NEST claim with no special-casing downstream.
+diffs against a two-hop index or by-id registry claim with no special-casing downstream.
 
 **Identity correspondence** is the caller's to define: the same agent may be a
-bare id on a NEST-style registry, a URN locator on the Index, and an *ANSName*
+bare id on a by-id registry, a URN locator on the index, and an *ANSName*
 on ANS. ``ansname_for`` maps the canonical watch id to the ANS ``agentId``
 (default: the id already *is* the agentId).
 

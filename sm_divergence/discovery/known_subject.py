@@ -13,7 +13,7 @@ Discovery Anchor for it:
            "targets": [ Resolution Target Object, ... ]}
 
 One hop. The registry returns a *terminal* target — an artifact (an Agent Card,
-an MCP descriptor) or a subject-authorized gateway — never another registry. That
+a tool-server descriptor) or a subject-authorized gateway — never another registry. That
 is the boundary this profile draws, and it is the opposite of the two-hop
 "index points, registry proves" shape ``NandaIndexV2Resolver`` adapts; under
 this profile an index is one registry among several, and the sweep compares
@@ -181,7 +181,7 @@ class KnownSubjectResolver:
     — if given, the response's ``registry.id`` must equal it, else the claim is
     ``error``/``unverifiable``: provenance from a registry other than the one
     configured is not a claim by the one configured. ``accepted_methods``
-    constrains the target classes requested. ``transport`` is an injectable httpx
+    constrains the target classes requested. ``transport`` is an injectable HTTP client
     transport for tests; ``None`` uses the real network. ``vantage`` is the
     observation context (SPEC.md §3a); run two instances with the same ``label``
     and different vantages to detect a registry that equivocates by context.
